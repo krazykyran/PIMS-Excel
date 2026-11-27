@@ -21,6 +21,7 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
         await using var db = await _contextFactory.CreateDbContextAsync(ct);
         await db.Database.EnsureCreatedAsync(ct);
         await db.EnsureFts5SchemaAsync(ct);
+        await db.EnsureConnectionProfileSchemaAsync(ct);
 
         if (!await db.UserPreferences.AnyAsync(ct))
         {

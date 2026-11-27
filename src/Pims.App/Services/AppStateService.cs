@@ -71,7 +71,7 @@ public sealed partial class AppStateService : ObservableObject
         {
             var providerLabel = ActiveProfile.ProviderType switch
             {
-                RemoteProviderType.SharePointGraph => "SharePoint Graph",
+                RemoteProviderType.SharePointExcel => "SharePoint (Excel)",
                 RemoteProviderType.SqlServer => "SQL Database",
                 _ => "Excel (Local/OneDrive)"
             };

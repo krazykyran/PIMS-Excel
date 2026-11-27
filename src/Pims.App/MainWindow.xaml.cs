@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Pims.App.Services;
 using Pims.App.ViewModels;
 using Pims.App.Views;
+using Pims.Core.Interfaces;
 using Pims.Core.Models;
 
 namespace Pims.App;
@@ -11,13 +12,15 @@ public sealed partial class MainWindow : Window
 {
     public MainViewModel ViewModel { get; }
     private readonly AppStateService _state;
+    private readonly IExcelSessionManager? _excelSessions;
 
     public Visibility VisibleIf(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
-    public MainWindow(MainViewModel viewModel, AppStateService state)
+    public MainWindow(MainViewModel viewModel, AppStateService state, IExcelSessionManager? excelSessions = null)
     {
         ViewModel = viewModel;
         _state = state;
+        _excelSessions = excelSessions;
 
         InitializeComponent();
 
@@ -28,9 +31,26 @@ public sealed partial class MainWindow : Window
         _state.NavigateToRegisterRequested += State_NavigateToRegisterRequested;
         _state.ThemeChangeRequested += State_ThemeChangeRequested;
         ViewModel.ConflictsDetected += HandleConflictsAsync;
+        Closed += MainWindow_Closed;
 
         ApplyTheme(_state.Preferences.Theme);
         NavigateToTag(_state.Preferences.StartupPage);
+    }
+
+    private void MainWindow_Closed(object sender, WindowEventArgs args)
+    {
+        if (_excelSessions is not null && _excelSessions.HasManagedSessions)
+        {
+            try
+            {
+                // Save and close only PIMS-launched background Excel instances; never closes user-opened Excel windows
+                _excelSessions.CloseManagedSessionsAsync().GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // Ignore shutdown cleanup errors
+            }
+        }
     }
 
     private void State_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

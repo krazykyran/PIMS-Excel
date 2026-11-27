@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Pims.App.Services;
 using Pims.Core.Interfaces;
 using Pims.Core.Models;
+using Pims.Core.Services;
 
 namespace Pims.App.ViewModels;
 
@@ -12,28 +13,29 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     private readonly ILocalCacheRepository _cache;
     private readonly IRemoteDataProviderFactory _providerFactory;
     private readonly ISyncService _syncService;
-    private readonly IAuthService _authService;
+    private readonly IExcelSessionManager? _excelSessions;
     private readonly AppStateService _state;
 
     public ConnectionsViewModel(
         ILocalCacheRepository cache,
         IRemoteDataProviderFactory providerFactory,
         ISyncService syncService,
-        IAuthService authService,
-        AppStateService state)
+        AppStateService state,
+        IExcelSessionManager? excelSessions = null)
     {
         _cache = cache;
         _providerFactory = providerFactory;
         _syncService = syncService;
-        _authService = authService;
         _state = state;
+        _excelSessions = excelSessions;
     }
 
     public ObservableCollection<ConnectionProfile> Profiles { get; } = [];
     public ObservableCollection<PendingSyncChange> PendingChanges { get; } = [];
+    public ObservableCollection<DetectedExcelWorkbook> DetectedWorkbooks { get; } = [];
 
     public IReadOnlyList<RemoteProviderType> ProviderTypes { get; } =
-        [RemoteProviderType.LocalExcel, RemoteProviderType.SharePointGraph, RemoteProviderType.SqlServer];
+        [RemoteProviderType.LocalExcel, RemoteProviderType.SharePointExcel, RemoteProviderType.SqlServer];
 
     public IReadOnlyList<SqlAuthMode> SqlAuthModes { get; } =
         [SqlAuthMode.EntraInteractive, SqlAuthMode.WindowsIntegrated, SqlAuthMode.SqlCredentials];
@@ -43,20 +45,21 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     [ObservableProperty] private RemoteProviderType _editProviderType = RemoteProviderType.LocalExcel;
     [ObservableProperty] private bool _editIsActive;
 
-    // Local Excel
+    // Local / OneDrive Excel
     [ObservableProperty] private string _editLocalFilePath = string.Empty;
     [ObservableProperty] private string _editWorksheetName = "SCADA";
     [ObservableProperty] private string _editDropdownWorksheetName = "DropDown";
     [ObservableProperty] private double _editHeaderRow = 2;
 
-    // SharePoint Graph
-    [ObservableProperty] private string _editTenantId = string.Empty;
-    [ObservableProperty] private string _editClientId = string.Empty;
-    [ObservableProperty] private string _editSharePointSiteUrl = string.Empty;
-    [ObservableProperty] private string _editWorkbookRelativePath = string.Empty;
-    [ObservableProperty] private string _editDriveId = string.Empty;
-    [ObservableProperty] private string _editDriveItemId = string.Empty;
-    [ObservableProperty] private string _authStatusText = "Not signed in";
+    // SharePoint via Desktop Excel
+    [ObservableProperty] private string _editSharePointLinkUrl = string.Empty;
+    [ObservableProperty] private string _editResolvedWorkbookUrl = string.Empty;
+    [ObservableProperty] private string _editWorkbookDisplayName = string.Empty;
+    [ObservableProperty] private bool _editRunExcelMinimized = true;
+    [ObservableProperty] private bool _editKeepExcelSessionOpen = true;
+    [ObservableProperty] private string _excelSessionStatusText = "Not checked yet.";
+    [ObservableProperty] private bool _hasManagedExcelSession;
+    [ObservableProperty] private bool _hasDetectedWorkbooks;
 
     // SQL Server / Azure SQL
     [ObservableProperty] private string _editSqlServer = string.Empty;
@@ -72,7 +75,8 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     [ObservableProperty] private string _lastTestResultText = string.Empty;
 
     public bool IsLocalExcelSelected => EditProviderType == RemoteProviderType.LocalExcel;
-    public bool IsSharePointSelected => EditProviderType == RemoteProviderType.SharePointGraph;
+    public bool IsSharePointSelected => EditProviderType == RemoteProviderType.SharePointExcel;
+    public bool IsExcelSchemaVisible => IsLocalExcelSelected || IsSharePointSelected;
     public bool IsSqlSelected => EditProviderType == RemoteProviderType.SqlServer;
     public bool IsSqlCredentialsAuth => EditSqlAuthMode == SqlAuthMode.SqlCredentials;
 
@@ -80,7 +84,13 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsLocalExcelSelected));
         OnPropertyChanged(nameof(IsSharePointSelected));
+        OnPropertyChanged(nameof(IsExcelSchemaVisible));
         OnPropertyChanged(nameof(IsSqlSelected));
+
+        if (value == RemoteProviderType.SharePointExcel)
+        {
+            _ = RefreshExcelSessionStatusAsync();
+        }
     }
 
     partial void OnEditSqlAuthModeChanged(SqlAuthMode value)
@@ -99,18 +109,24 @@ public sealed partial class ConnectionsViewModel : ObservableObject
         EditWorksheetName = value.WorksheetName;
         EditDropdownWorksheetName = value.DropdownWorksheetName;
         EditHeaderRow = value.HeaderRow;
-        EditTenantId = value.TenantId;
-        EditClientId = value.ClientId;
-        EditSharePointSiteUrl = value.SharePointSiteUrl;
-        EditWorkbookRelativePath = value.WorkbookRelativePath;
-        EditDriveId = value.DriveId;
-        EditDriveItemId = value.DriveItemId;
+
+        EditSharePointLinkUrl = value.SharePointLinkUrl;
+        EditResolvedWorkbookUrl = value.ResolvedWorkbookUrl;
+        EditWorkbookDisplayName = value.WorkbookDisplayName;
+        EditRunExcelMinimized = value.RunExcelMinimized;
+        EditKeepExcelSessionOpen = value.KeepExcelSessionOpen;
+
         EditSqlServer = value.SqlServer;
         EditSqlDatabase = value.SqlDatabase;
         EditSqlAuthMode = value.SqlAuthMode;
         EditSqlUsername = value.SqlUsername;
         EditSqlPassword = value.SqlPassword;
         EditSqlTrustCert = value.SqlTrustServerCertificate;
+
+        if (value.ProviderType == RemoteProviderType.SharePointExcel)
+        {
+            _ = RefreshExcelSessionStatusAsync();
+        }
     }
 
     [RelayCommand]
@@ -138,9 +154,11 @@ public sealed partial class ConnectionsViewModel : ObservableObject
 
         await _state.RefreshHeaderStateAsync();
         CacheStatsText = $"{_state.CachedItemCount} cached items • {PendingChanges.Count} pending sync";
-        AuthStatusText = _authService.IsSignedIn
-            ? $"Signed in as {_authService.SignedInUserName ?? _authService.SignedInUserEmail}"
-            : "Not signed in to Entra ID";
+
+        if (IsSharePointSelected)
+        {
+            await RefreshExcelSessionStatusAsync();
+        }
     }
 
     [RelayCommand]
@@ -149,11 +167,13 @@ public sealed partial class ConnectionsViewModel : ObservableObject
         var fresh = new ConnectionProfile
         {
             Name = $"New Connection {Profiles.Count + 1}",
-            ProviderType = RemoteProviderType.LocalExcel,
+            ProviderType = RemoteProviderType.SharePointExcel,
             WorksheetName = "SCADA",
             DropdownWorksheetName = "DropDown",
             HeaderRow = 2,
-            MaxColumn = "M"
+            MaxColumn = "M",
+            RunExcelMinimized = true,
+            KeepExcelSessionOpen = true
         };
         Profiles.Add(fresh);
         SelectedProfile = fresh;
@@ -200,6 +220,23 @@ public sealed partial class ConnectionsViewModel : ObservableObject
         {
             var provider = _providerFactory.GetProvider(profile.ProviderType);
             var result = await provider.TestConnectionAsync(profile);
+
+            // Sync back any resolved workbook metadata captured during Desktop Excel connection
+            if (profile.ProviderType == RemoteProviderType.SharePointExcel)
+            {
+                if (!string.IsNullOrWhiteSpace(profile.ResolvedWorkbookUrl))
+                {
+                    EditResolvedWorkbookUrl = profile.ResolvedWorkbookUrl;
+                }
+
+                if (!string.IsNullOrWhiteSpace(profile.WorkbookDisplayName))
+                {
+                    EditWorkbookDisplayName = profile.WorkbookDisplayName;
+                }
+
+                await RefreshExcelSessionStatusAsync();
+            }
+
             LastTestResultText = result.Message;
             _state.ShowStatus(result.Message, isError: !result.Succeeded);
         }
@@ -270,18 +307,102 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task SignInEntraAsync()
+    public async Task DetectOpenExcelWorkbooksAsync()
     {
+        if (_excelSessions is null)
+        {
+            _state.ShowStatus("Desktop Excel automation is only available on Windows.", isError: true);
+            return;
+        }
+
         _state.IsBusy = true;
         try
         {
-            await _authService.AcquireGraphTokenAsync(EditTenantId, EditClientId, interactiveIfNeeded: true);
-            AuthStatusText = $"Signed in as {_authService.SignedInUserName ?? _authService.SignedInUserEmail}";
-            _state.ShowStatus(AuthStatusText);
+            var open = await _excelSessions.DetectOpenWorkbooksAsync();
+            DetectedWorkbooks.Clear();
+            foreach (var wb in open)
+            {
+                DetectedWorkbooks.Add(wb);
+            }
+
+            HasDetectedWorkbooks = DetectedWorkbooks.Count > 0;
+            if (DetectedWorkbooks.Count == 0)
+            {
+                _state.ShowStatus("No open workbooks detected in Desktop Excel. Open your SharePoint file in Excel or paste the link directly.");
+            }
+            else
+            {
+                _state.ShowStatus($"Found {DetectedWorkbooks.Count} open Desktop Excel workbook(s). Click one to populate this profile.");
+            }
+
+            await RefreshExcelSessionStatusAsync();
         }
         catch (Exception ex)
         {
-            _state.ShowStatus($"Entra ID sign-in failed: {ex.Message}", isError: true);
+            _state.ShowStatus($"Could not scan open Excel workbooks: {ex.Message}", isError: true);
+        }
+        finally
+        {
+            _state.IsBusy = false;
+        }
+    }
+
+    public void ApplyDetectedWorkbook(DetectedExcelWorkbook workbook)
+    {
+        EditSharePointLinkUrl = workbook.FullName;
+        EditResolvedWorkbookUrl = SharePointWorkbookMatcher.HasExcelFileExtension(workbook.FullName)
+            ? workbook.FullName
+            : string.Empty;
+        EditWorkbookDisplayName = workbook.Name;
+
+        if (string.IsNullOrWhiteSpace(EditName) || EditName.StartsWith("New Connection", StringComparison.OrdinalIgnoreCase))
+        {
+            EditName = $"SharePoint Excel ({Path.GetFileNameWithoutExtension(workbook.Name)})";
+        }
+
+        _state.ShowStatus($"Selected open Excel workbook '{workbook.Name}'. Click Save Profile or Test Connection.");
+        _ = RefreshExcelSessionStatusAsync();
+    }
+
+    [RelayCommand]
+    public async Task RefreshExcelSessionStatusAsync()
+    {
+        if (_excelSessions is null)
+        {
+            ExcelSessionStatusText = "Desktop Excel bridge unavailable on this platform.";
+            HasManagedExcelSession = false;
+            return;
+        }
+
+        try
+        {
+            var profile = BuildProfileFromEditor();
+            var status = await _excelSessions.GetSessionStatusAsync(profile);
+            ExcelSessionStatusText = status.SummaryText;
+            HasManagedExcelSession = _excelSessions.HasManagedSessions;
+        }
+        catch (Exception ex)
+        {
+            ExcelSessionStatusText = $"Could not inspect Excel session: {ex.Message}";
+            HasManagedExcelSession = _excelSessions.HasManagedSessions;
+        }
+    }
+
+    [RelayCommand]
+    public async Task CloseBackgroundExcelAsync()
+    {
+        if (_excelSessions is null) return;
+
+        _state.IsBusy = true;
+        try
+        {
+            await _excelSessions.CloseManagedSessionsAsync();
+            await RefreshExcelSessionStatusAsync();
+            _state.ShowStatus("Closed PIMS-managed background Excel session(s).");
+        }
+        catch (Exception ex)
+        {
+            _state.ShowStatus($"Failed to close background Excel session: {ex.Message}", isError: true);
         }
         finally
         {
@@ -290,11 +411,11 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task SignOutEntraAsync()
+    public void ClearResolvedUrl()
     {
-        await _authService.SignOutAsync(EditTenantId, EditClientId);
-        AuthStatusText = "Not signed in to Entra ID";
-        _state.ShowStatus("Signed out of Entra ID.");
+        EditResolvedWorkbookUrl = string.Empty;
+        EditWorkbookDisplayName = string.Empty;
+        _state.ShowStatus("Cleared cached direct workbook URL. Next sync will resolve the saved SharePoint link again.");
     }
 
     [RelayCommand]
@@ -313,16 +434,15 @@ public sealed partial class ConnectionsViewModel : ObservableObject
         ProviderType = EditProviderType,
         IsActive = EditIsActive,
         LocalFilePath = EditLocalFilePath.Trim(),
+        SharePointLinkUrl = EditSharePointLinkUrl.Trim(),
+        ResolvedWorkbookUrl = EditResolvedWorkbookUrl.Trim(),
+        WorkbookDisplayName = EditWorkbookDisplayName.Trim(),
+        RunExcelMinimized = EditRunExcelMinimized,
+        KeepExcelSessionOpen = EditKeepExcelSessionOpen,
         WorksheetName = string.IsNullOrWhiteSpace(EditWorksheetName) ? "SCADA" : EditWorksheetName.Trim(),
         DropdownWorksheetName = string.IsNullOrWhiteSpace(EditDropdownWorksheetName) ? "DropDown" : EditDropdownWorksheetName.Trim(),
         HeaderRow = Math.Max(1, double.IsNaN(EditHeaderRow) ? 2 : (int)EditHeaderRow),
         MaxColumn = "M",
-        TenantId = EditTenantId.Trim(),
-        ClientId = EditClientId.Trim(),
-        SharePointSiteUrl = EditSharePointSiteUrl.Trim(),
-        WorkbookRelativePath = EditWorkbookRelativePath.Trim(),
-        DriveId = EditDriveId.Trim(),
-        DriveItemId = EditDriveItemId.Trim(),
         SqlServer = EditSqlServer.Trim(),
         SqlDatabase = EditSqlDatabase.Trim(),
         SqlAuthMode = EditSqlAuthMode,

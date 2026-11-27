@@ -9,6 +9,7 @@
     <converters:DateOnlyToStringConverter x:Key="DateOnlyStr" />
     <converters:PriorityToBrushConverter x:Key="PriorityBrush" />
     <converters:StatusToBrushConverter x:Key="StatusBrush" />
+    <converters:ProviderTypeToLabelConverter x:Key="ProviderLabel" />
 
     <Style x:Key="CardBorderStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />

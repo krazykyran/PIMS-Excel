@@ -2,6 +2,7 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
+using Pims.Core.Models;
 using Windows.UI;
 
 namespace Pims.App.Converters;
@@ -81,6 +82,23 @@ public sealed class StatusToBrushConverter : IValueConverter
             "TBC @ SAT" => SatBrush,
             _ => NeutralBrush
         };
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
+public sealed class ProviderTypeToLabelConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is RemoteProviderType pt
+            ? pt switch
+            {
+                RemoteProviderType.LocalExcel => "Local / OneDrive Excel",
+                RemoteProviderType.SharePointExcel => "SharePoint (via Desktop Excel)",
+                RemoteProviderType.SqlServer => "Local / Cloud SQL Server",
+                _ => pt.ToString()
+            }
+            : value?.ToString() ?? string.Empty;
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException();

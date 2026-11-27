@@ -110,4 +110,76 @@ public sealed class NcrCacheDbContext : DbContext
 
         await Database.ExecuteSqlRawAsync(sql, ct);
     }
+
+    /// <summary>
+    /// Idempotently upgrades pre-Stage-2 SQLite ConnectionProfiles tables to include
+    /// SharePoint-via-Desktop-Excel columns without disturbing existing cached NCR data.
+    /// </summary>
+    public async Task EnsureConnectionProfileSchemaAsync(CancellationToken ct = default)
+    {
+        var conn = Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose)
+        {
+            await conn.OpenAsync(ct);
+        }
+
+        try
+        {
+            var existingCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info(ConnectionProfiles);";
+                using var reader = await cmd.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                {
+                    existingCols.Add(reader.GetString(1));
+                }
+            }
+
+            if (existingCols.Count == 0)
+            {
+                return;
+            }
+
+            var neededColumns = new (string Name, string Definition)[]
+            {
+                ("SharePointLinkUrl", "TEXT NOT NULL DEFAULT ''"),
+                ("ResolvedWorkbookUrl", "TEXT NOT NULL DEFAULT ''"),
+                ("WorkbookDisplayName", "TEXT NOT NULL DEFAULT ''"),
+                ("RunExcelMinimized", "INTEGER NOT NULL DEFAULT 1"),
+                ("KeepExcelSessionOpen", "INTEGER NOT NULL DEFAULT 1")
+            };
+
+            foreach (var (name, def) in neededColumns)
+            {
+                if (!existingCols.Contains(name))
+                {
+                    using var alter = conn.CreateCommand();
+                    alter.CommandText = $"ALTER TABLE ConnectionProfiles ADD COLUMN {name} {def};";
+                    await alter.ExecuteNonQueryAsync(ct);
+                }
+            }
+
+            // Migrate any pre-Stage-2 SharePointSiteUrl into SharePointLinkUrl if blank
+            if (existingCols.Contains("SharePointSiteUrl"))
+            {
+                using var migrate = conn.CreateCommand();
+                migrate.CommandText = """
+                    UPDATE ConnectionProfiles
+                    SET SharePointLinkUrl = SharePointSiteUrl
+                    WHERE (SharePointLinkUrl IS NULL OR SharePointLinkUrl = '')
+                      AND SharePointSiteUrl IS NOT NULL AND SharePointSiteUrl <> '';
+                    """;
+                await migrate.ExecuteNonQueryAsync(ct);
+            }
+        }
+        finally
+        {
+            if (shouldClose)
+            {
+                await conn.CloseAsync();
+            }
+        }
+    }
 }

@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Pims.Core.Interfaces;
-using Pims.Data.Auth;
 using Pims.Data.Cache;
 using Pims.Data.Providers;
 using Pims.Data.Sync;
@@ -22,10 +21,16 @@ public static class ServiceCollectionExtensions
             opts.UseSqlite($"Data Source={sqliteDbPath};Cache=Shared"));
 
         services.AddSingleton<ILocalCacheRepository, SqliteCacheRepository>();
-        services.AddSingleton<IAuthService, MsalAuthService>();
 
         services.AddSingleton<IRemoteDataProvider, ClosedXmlExcelProvider>();
-        services.AddSingleton<IRemoteDataProvider, GraphExcelProvider>();
+
+        if (OperatingSystem.IsWindows())
+        {
+            services.AddSingleton<DesktopExcelComProvider>();
+            services.AddSingleton<IRemoteDataProvider>(sp => sp.GetRequiredService<DesktopExcelComProvider>());
+            services.AddSingleton<IExcelSessionManager>(sp => sp.GetRequiredService<DesktopExcelComProvider>());
+        }
+
         services.AddSingleton<IRemoteDataProvider, SqlServerProvider>();
         services.AddSingleton<IRemoteDataProviderFactory, RemoteDataProviderFactory>();
         services.AddSingleton<ISyncService, SyncService>();

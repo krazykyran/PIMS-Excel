@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Pims.App.ViewModels;
+using Pims.Core.Interfaces;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
 
@@ -40,6 +41,14 @@ public sealed partial class ConnectionsPage : Page
         if (file is not null)
         {
             ViewModel.EditLocalFilePath = file.Path;
+        }
+    }
+
+    private void DetectedWorkbooks_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is DetectedExcelWorkbook workbook)
+        {
+            ViewModel.ApplyDetectedWorkbook(workbook);
         }
     }
 }

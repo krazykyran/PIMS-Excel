@@ -3,7 +3,7 @@ namespace Pims.Core.Models;
 public enum RemoteProviderType
 {
     LocalExcel = 0,
-    SharePointGraph = 1,
+    SharePointExcel = 1,
     SqlServer = 2
 }
 
@@ -24,13 +24,12 @@ public sealed class ConnectionProfile
     // Local / OneDrive-synced Excel settings
     public string LocalFilePath { get; set; } = string.Empty;
 
-    // SharePoint / Entra ID Graph settings
-    public string TenantId { get; set; } = string.Empty;
-    public string ClientId { get; set; } = string.Empty;
-    public string SharePointSiteUrl { get; set; } = string.Empty;
-    public string DriveId { get; set; } = string.Empty;
-    public string DriveItemId { get; set; } = string.Empty;
-    public string WorkbookRelativePath { get; set; } = string.Empty;
+    // SharePoint via Desktop Excel settings (zero Entra ID App Registration required)
+    public string SharePointLinkUrl { get; set; } = string.Empty;
+    public string ResolvedWorkbookUrl { get; set; } = string.Empty;
+    public string WorkbookDisplayName { get; set; } = string.Empty;
+    public bool RunExcelMinimized { get; set; } = true;
+    public bool KeepExcelSessionOpen { get; set; } = true;
 
     // Excel workbook schema settings
     public string WorksheetName { get; set; } = "SCADA";

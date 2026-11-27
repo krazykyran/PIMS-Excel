@@ -130,6 +130,76 @@ public sealed class SqliteAndSyncTests : IDisposable
         Assert.Equal("Local offline fix logged", fakeSqlTarget.Items[0].ChangesMade);
     }
 
+    [Fact]
+    public async Task SqliteCache_UpgradesLegacyConnectionProfilesSchemaCleanly()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"pims_legacy_{Guid.NewGuid():N}.db");
+        try
+        {
+            var factory = new TestDbContextFactory(dbPath);
+            // First create full DB tables, then replace ConnectionProfiles with the pre-Stage-2 schema
+            await using (var db = factory.CreateDbContext())
+            {
+                await db.Database.EnsureCreatedAsync();
+            }
+
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath}"))
+            {
+                await conn.OpenAsync();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    DROP TABLE ConnectionProfiles;
+                    CREATE TABLE ConnectionProfiles (
+                        Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                        Name TEXT NOT NULL,
+                        ProviderType INTEGER NOT NULL,
+                        IsActive INTEGER NOT NULL,
+                        LocalFilePath TEXT NOT NULL DEFAULT '',
+                        TenantId TEXT NOT NULL DEFAULT '',
+                        ClientId TEXT NOT NULL DEFAULT '',
+                        SharePointSiteUrl TEXT NOT NULL DEFAULT '',
+                        DriveId TEXT NOT NULL DEFAULT '',
+                        DriveItemId TEXT NOT NULL DEFAULT '',
+                        WorkbookRelativePath TEXT NOT NULL DEFAULT '',
+                        WorksheetName TEXT NOT NULL DEFAULT 'SCADA',
+                        DropdownWorksheetName TEXT NOT NULL DEFAULT 'DropDown',
+                        HeaderRow INTEGER NOT NULL DEFAULT 2,
+                        MaxColumn TEXT NOT NULL DEFAULT 'M',
+                        SqlServer TEXT NOT NULL DEFAULT '',
+                        SqlDatabase TEXT NOT NULL DEFAULT 'PimsNcr',
+                        SqlAuthMode INTEGER NOT NULL DEFAULT 0,
+                        SqlUsername TEXT NOT NULL DEFAULT '',
+                        SqlPassword TEXT NOT NULL DEFAULT '',
+                        SqlTrustServerCertificate INTEGER NOT NULL DEFAULT 0,
+                        LastSyncedUtc TEXT NULL
+                    );
+                    INSERT INTO ConnectionProfiles (Name, ProviderType, IsActive, SharePointSiteUrl)
+                    VALUES ('Legacy SP', 1, 1, 'https://contoso.sharepoint.com/sites/CWSS1');
+                    """;
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            var repo = new SqliteCacheRepository(factory);
+            await repo.InitializeAsync();
+
+            var profiles = await repo.GetConnectionProfilesAsync();
+            var upgraded = Assert.Single(profiles);
+            Assert.Equal("Legacy SP", upgraded.Name);
+            Assert.Equal(RemoteProviderType.SharePointExcel, upgraded.ProviderType);
+            Assert.Equal("https://contoso.sharepoint.com/sites/CWSS1", upgraded.SharePointLinkUrl);
+            Assert.True(upgraded.RunExcelMinimized);
+            Assert.True(upgraded.KeepExcelSessionOpen);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                try { File.Delete(dbPath); } catch { }
+            }
+        }
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

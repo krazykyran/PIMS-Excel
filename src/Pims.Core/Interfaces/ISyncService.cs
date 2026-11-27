@@ -14,13 +14,3 @@ public interface ISyncService
         CancellationToken ct = default);
     Task<SyncResult> MigrateCacheToTargetAsync(ConnectionProfile targetProfile, CancellationToken ct = default);
 }
-
-public interface IAuthService
-{
-    bool IsSignedIn { get; }
-    string? SignedInUserEmail { get; }
-    string? SignedInUserName { get; }
-
-    Task<string> AcquireGraphTokenAsync(string tenantId, string clientId, bool interactiveIfNeeded = true, CancellationToken ct = default);
-    Task SignOutAsync(string tenantId, string clientId, CancellationToken ct = default);
-}

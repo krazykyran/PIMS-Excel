@@ -52,7 +52,8 @@ public partial class App : Application
 
         var mainWindow = new MainWindow(
             Services.GetRequiredService<MainViewModel>(),
-            state);
+            state,
+            Services.GetService<IExcelSessionManager>());
         MainWindowInstance = mainWindow;
         _window = mainWindow;
         _window.Activate();
