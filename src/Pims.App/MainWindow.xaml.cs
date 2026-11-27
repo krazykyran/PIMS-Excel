@@ -35,8 +35,14 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        // Match Excel/Office: caption buttons fill the full 48px tall title bar.
+        // Match Excel/Office: caption buttons fill the tall title bar.
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+        if (File.Exists(iconPath))
+        {
+            AppWindow.SetIcon(iconPath);
+        }
 
         _state.NavigateToRegisterRequested += State_NavigateToRegisterRequested;
         _state.NavigateToCacheRequested += State_NavigateToCacheRequested;

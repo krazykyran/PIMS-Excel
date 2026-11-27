@@ -6,84 +6,79 @@
 
     <Grid x:Name="RootGrid" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="48" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Custom Fluent TitleBar with Active Connection Status Pill & Sync Now -->
-        <Grid
+        <!-- WinUI TitleBar: system icon click opens the window system menu -->
+        <TitleBar
             x:Name="AppTitleBar"
             Grid.Row="0"
-            Padding="16,0,150,0"
-            Background="{ThemeResource LayerFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-            BorderThickness="0,0,0,1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xE9D2;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                <TextBlock Text="PIMS" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" />
-                <TextBlock Text="SCADA FAT NCR Register" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" VerticalAlignment="Center" />
-            </StackPanel>
-
-            <!-- Active Connection Pill + Connect/Sync + User Initials -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Border
-                    CornerRadius="12"
-                    Padding="10,4"
-                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
+            Title="PIMS"
+            Subtitle="SCADA FAT NCR Register"
+            Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/AppIcon.png" />
+            </TitleBar.IconSource>
+            <TitleBar.RightHeader>
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="8"
                     VerticalAlignment="Center"
-                    ToolTipService.ToolTip="{x:Bind ViewModel.State.ConnectionBadgeTooltip, Mode=OneWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="&#xE774;" FontSize="12" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    Margin="0,0,8,0">
+                    <Border
+                        CornerRadius="12"
+                        Padding="10,4"
+                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        VerticalAlignment="Center"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.State.ConnectionBadgeTooltip, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE774;" FontSize="12" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock
+                                Text="{x:Bind ViewModel.State.ConnectionBadgeText, Mode=OneWay}"
+                                FontSize="12"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Button
+                        Style="{StaticResource PrimaryActionButtonStyle}"
+                        Command="{x:Bind ViewModel.SyncNowCommand}"
+                        IsEnabled="{x:Bind ViewModel.State.IsNotBusy, Mode=OneWay}"
+                        Padding="10,4"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.State.HeaderActionTooltip, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="{x:Bind ViewModel.State.HeaderActionGlyph, Mode=OneWay}" FontSize="12" />
+                            <TextBlock Text="{x:Bind ViewModel.State.HeaderActionLabel, Mode=OneWay}" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+
+                    <ProgressRing
+                        IsActive="{x:Bind ViewModel.State.IsBusy, Mode=OneWay}"
+                        Visibility="{x:Bind VisibleIf(ViewModel.State.IsBusy), Mode=OneWay}"
+                        Width="20"
+                        Height="20" />
+
+                    <Border
+                        CornerRadius="14"
+                        Width="28"
+                        Height="28"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}"
+                        ToolTipService.ToolTip="Current User Initials (configurable in Settings)">
                         <TextBlock
-                            Text="{x:Bind ViewModel.State.ConnectionBadgeText, Mode=OneWay}"
-                            FontSize="12"
+                            Text="{x:Bind ViewModel.State.Preferences.UserInitials, Mode=OneWay}"
+                            Foreground="White"
+                            FontSize="11"
+                            FontWeight="SemiBold"
+                            HorizontalAlignment="Center"
                             VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
-
-                <Button
-                    Style="{StaticResource PrimaryActionButtonStyle}"
-                    Command="{x:Bind ViewModel.SyncNowCommand}"
-                    IsEnabled="{x:Bind ViewModel.State.IsNotBusy, Mode=OneWay}"
-                    Padding="10,4"
-                    ToolTipService.ToolTip="{x:Bind ViewModel.State.HeaderActionTooltip, Mode=OneWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="{x:Bind ViewModel.State.HeaderActionGlyph, Mode=OneWay}" FontSize="12" />
-                        <TextBlock Text="{x:Bind ViewModel.State.HeaderActionLabel, Mode=OneWay}" FontSize="12" />
-                    </StackPanel>
-                </Button>
-
-                <ProgressRing
-                    IsActive="{x:Bind ViewModel.State.IsBusy, Mode=OneWay}"
-                    Visibility="{x:Bind VisibleIf(ViewModel.State.IsBusy), Mode=OneWay}"
-                    Width="20"
-                    Height="20" />
-
-                <Border
-                    CornerRadius="14"
-                    Width="28"
-                    Height="28"
-                    Background="{ThemeResource AccentFillColorDefaultBrush}"
-                    ToolTipService.ToolTip="Current User Initials (configurable in Settings)">
-                    <TextBlock
-                        Text="{x:Bind ViewModel.State.Preferences.UserInitials, Mode=OneWay}"
-                        Foreground="White"
-                        FontSize="11"
-                        FontWeight="SemiBold"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
-                </Border>
-            </StackPanel>
-        </Grid>
+                    </Border>
+                </StackPanel>
+            </TitleBar.RightHeader>
+        </TitleBar>
 
         <!-- Primary NavigationView Shell -->
         <NavigationView
