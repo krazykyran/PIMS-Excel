@@ -1,0 +1,238 @@
+<Page
+    x:Class="Pims.App.Views.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI"
+    xmlns:models="using:Pims.Core.Models">
+
+    <ScrollViewer Padding="24,16,24,24">
+        <StackPanel Spacing="20">
+            <!-- Header -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="SCADA NCR Close-Out Dashboard" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock
+                        Text="Live statistics calculated from local SQLite cache (SCADA columns A–M). Click any count below to filter the NCR Register."
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        FontSize="13" />
+                </StackPanel>
+                <Button Grid.Column="1" Command="{x:Bind ViewModel.LoadCommand}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                        <TextBlock Text="Refresh Stats" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Top KPI Cards -->
+            <Grid ColumnSpacing="12" RowSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Total SCADA Items" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.TotalItems, Mode=OneWay}" FontSize="28" FontWeight="Bold" />
+                        <TextBlock Text="Rows A–M tracked" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Close-Out Progress" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.CloseOutPercentageText, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#107C10" />
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                            <Run Text="{x:Bind ViewModel.ClosedItems, Mode=OneWay}" />
+                            <Run Text=" closed items" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Tapped="NotReadyCard_Tapped">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Not Ready (Open)" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.NotReadyTotal, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#D13438" />
+                        <TextBlock Text="{x:Bind ViewModel.NotReadySplitText, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="3" Style="{StaticResource CardBorderStyle}" Tapped="ReadyCard_Tapped">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Ready to Witness" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.ReadyCount, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#0078D4" />
+                        <TextBlock Text="Awaiting demonstration" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="4" Style="{StaticResource CardBorderStyle}" Tapped="SatCard_Tapped">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="TBC @ SAT" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.TbcAtSatCount, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#8764B8" />
+                        <TextBlock Text="Deferred to site testing" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="5" Style="{StaticResource CardBorderStyle}" Tapped="HighOpenCard_Tapped">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="High Priority Open" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.HighPriorityOpenCount, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#D8820E" />
+                        <TextBlock Text="Requires priority action" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Interactive NCR Stats Breakdown Matrix -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Close-Out Matrix by Action Owner (NCR Stats)" Style="{StaticResource SectionHeaderTextStyle}" />
+
+                    <!-- Column Headers -->
+                    <Grid Padding="8,6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="75" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Action By" FontWeight="SemiBold" FontSize="12" />
+                        <TextBlock Grid.Column="1" Text="Not Ready" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="NR (NC)" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="NR (CR)" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="NR (Note)" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Text="Ready" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="6" Text="Witnessed" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="7" Text="Wit / Doc" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="8" Text="Doc Only" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="9" Text="TBC @ SAT" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="10" Text="N/A" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="11" Text="Total" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="12" Text="% Closed" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Right" />
+                    </Grid>
+
+                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.OwnerBreakdown, Mode=OneWay}">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Spacing="4" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="models:OwnerStatsRow">
+                                <Grid Padding="8,4" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="75" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <HyperlinkButton Grid.Column="0" Content="{x:Bind Owner}" Padding="0" FontWeight="SemiBold" Tag="All" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="1" Content="{x:Bind NotReady}" HorizontalAlignment="Center" Padding="4,0" Tag="Not Ready" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="2" Content="{x:Bind NotReadyNc}" HorizontalAlignment="Center" Padding="4,0" Tag="Not Ready|NC" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="3" Content="{x:Bind NotReadyCr}" HorizontalAlignment="Center" Padding="4,0" Tag="Not Ready|CR" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="4" Content="{x:Bind NotReadyNote}" HorizontalAlignment="Center" Padding="4,0" Tag="Not Ready|Note" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="5" Content="{x:Bind Ready}" HorizontalAlignment="Center" Padding="4,0" Tag="Ready" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="6" Content="{x:Bind Witnessed}" HorizontalAlignment="Center" Padding="4,0" Tag="Witnessed" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="7" Content="{x:Bind WitnessedDocOnly}" HorizontalAlignment="Center" Padding="4,0" Tag="Witnessed / Doc Only" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="8" Content="{x:Bind DocOnly}" HorizontalAlignment="Center" Padding="4,0" Tag="Doc Only" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="9" Content="{x:Bind TbcAtSat}" HorizontalAlignment="Center" Padding="4,0" Tag="TBC @ SAT" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <HyperlinkButton Grid.Column="10" Content="{x:Bind NotApplicable}" HorizontalAlignment="Center" Padding="4,0" Tag="N/A" DataContext="{x:Bind}" Click="MatrixCell_Click" />
+                                    <TextBlock Grid.Column="11" Text="{x:Bind Total}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="12" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold">
+                                        <Run Text="{x:Bind ClosedPercentage}" /><Run Text="%" />
+                                    </TextBlock>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </StackPanel>
+            </Border>
+
+            <!-- Charts Row 1: Burn-Down & Status Donut -->
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.6*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Close-Out Burn-Down (Cumulative Raised vs. Closed)" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <lvc:CartesianChart
+                            Height="290"
+                            Series="{x:Bind ViewModel.BurnDownSeries, Mode=OneWay}"
+                            XAxes="{x:Bind ViewModel.BurnDownXAxes, Mode=OneWay}"
+                            YAxes="{x:Bind ViewModel.BurnDownYAxes, Mode=OneWay}"
+                            LegendPosition="Top" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Witnessed Status Distribution" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <lvc:PieChart
+                            Height="290"
+                            Series="{x:Bind ViewModel.StatusPieSeries, Mode=OneWay}"
+                            LegendPosition="Right" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Charts Row 2: Open Items by Action Owner & Top Open Sections -->
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="1.3*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Not Ready Items by Action Owner (NC / CR / Note)" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <lvc:CartesianChart
+                            Height="290"
+                            Series="{x:Bind ViewModel.OwnerOpenSeries, Mode=OneWay}"
+                            XAxes="{x:Bind ViewModel.OwnerOpenXAxes, Mode=OneWay}"
+                            YAxes="{x:Bind ViewModel.OwnerOpenYAxes, Mode=OneWay}"
+                            LegendPosition="Top" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Top 10 Open Plant Sections" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <lvc:CartesianChart
+                            Height="290"
+                            Series="{x:Bind ViewModel.TopSectionsSeries, Mode=OneWay}"
+                            XAxes="{x:Bind ViewModel.TopSectionsXAxes, Mode=OneWay}"
+                            YAxes="{x:Bind ViewModel.TopSectionsYAxes, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,68 @@
+<ContentDialog
+    x:Class="Pims.App.Views.ConflictResolutionDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Sync Conflicts Detected"
+    PrimaryButtonText="Apply Resolutions"
+    CloseButtonText="Cancel"
+    DefaultButton="Primary">
+
+    <ScrollViewer MaxHeight="480" MinWidth="540">
+        <StackPanel Spacing="12">
+            <TextBlock
+                Text="One or more items were modified remotely after your last sync. Choose whether to keep your local edit or accept the remote value for each item."
+                TextWrapping="Wrap"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <ItemsRepeater x:Name="ConflictsRepeater">
+                <ItemsRepeater.Layout>
+                    <StackLayout Spacing="10" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="12">
+                            <StackPanel Spacing="6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding ItemNo}" FontWeight="SemiBold" FontSize="14" />
+                                    <ComboBox
+                                        Grid.Column="1"
+                                        ItemsSource="{Binding Choices}"
+                                        SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                                        MinWidth="150" />
+                                </Grid>
+
+                                <TextBlock
+                                    Text="{Binding DifferingFieldsText}"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="4" Padding="8">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Local (SQLite Cache)" FontSize="11" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding LocalSummary}" FontSize="12" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="4" Padding="8">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Remote (SharePoint / SQL)" FontSize="11" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding RemoteSummary}" FontSize="12" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>

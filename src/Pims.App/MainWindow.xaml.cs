@@ -1,0 +1,115 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Pims.App.Services;
+using Pims.App.ViewModels;
+using Pims.App.Views;
+using Pims.Core.Models;
+
+namespace Pims.App;
+
+public sealed partial class MainWindow : Window
+{
+    public MainViewModel ViewModel { get; }
+    private readonly AppStateService _state;
+
+    public Visibility VisibleIf(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
+
+    public MainWindow(MainViewModel viewModel, AppStateService state)
+    {
+        ViewModel = viewModel;
+        _state = state;
+
+        InitializeComponent();
+
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+
+        _state.PropertyChanged += State_PropertyChanged;
+        _state.NavigateToRegisterRequested += State_NavigateToRegisterRequested;
+        _state.ThemeChangeRequested += State_ThemeChangeRequested;
+        ViewModel.ConflictsDetected += HandleConflictsAsync;
+
+        ApplyTheme(_state.Preferences.Theme);
+        NavigateToTag(_state.Preferences.StartupPage);
+    }
+
+    private void State_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AppStateService.IsStatusError) or nameof(AppStateService.IsStatusBannerOpen))
+        {
+            StatusInfoBar.Severity = _state.IsStatusError ? InfoBarSeverity.Error : InfoBarSeverity.Informational;
+        }
+    }
+
+    private void State_NavigateToRegisterRequested(object? sender, NcrFilterCriteria filter)
+    {
+        NavigateToTag("Register", filter);
+    }
+
+    private void State_ThemeChangeRequested(object? sender, string theme)
+    {
+        ApplyTheme(theme);
+    }
+
+    private void ApplyTheme(string? theme)
+    {
+        RootGrid.RequestedTheme = theme switch
+        {
+            "Light" => ElementTheme.Light,
+            "Dark" => ElementTheme.Dark,
+            _ => ElementTheme.Default
+        };
+    }
+
+    private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        if (args.SelectedItem is NavigationViewItem item && item.Tag is string tag)
+        {
+            NavigateFrame(tag, parameter: null);
+        }
+    }
+
+    public void NavigateToTag(string tag, object? parameter = null)
+    {
+        var allItems = NavView.MenuItems.OfType<NavigationViewItem>()
+            .Concat(NavView.FooterMenuItems.OfType<NavigationViewItem>());
+
+        var match = allItems.FirstOrDefault(i => string.Equals(i.Tag as string, tag, StringComparison.OrdinalIgnoreCase))
+            ?? NavView.MenuItems.OfType<NavigationViewItem>().FirstOrDefault();
+
+        if (match is not null)
+        {
+            NavView.SelectedItem = match;
+            NavigateFrame((string)match.Tag, parameter);
+        }
+    }
+
+    private void NavigateFrame(string tag, object? parameter)
+    {
+        var targetType = tag switch
+        {
+            "Dashboard" => typeof(DashboardPage),
+            "Register" => typeof(RegisterPage),
+            "Connections" => typeof(ConnectionsPage),
+            "Settings" => typeof(SettingsPage),
+            _ => typeof(RegisterPage)
+        };
+
+        if (ContentFrame.CurrentSourcePageType != targetType || parameter is not null)
+        {
+            ContentFrame.Navigate(targetType, parameter);
+        }
+    }
+
+    private async Task<IReadOnlyDictionary<string, ConflictResolutionChoice>?> HandleConflictsAsync(
+        IReadOnlyList<SyncConflict> conflicts)
+    {
+        var dialog = new ConflictResolutionDialog(conflicts)
+        {
+            XamlRoot = RootGrid.XamlRoot
+        };
+
+        var result = await dialog.ShowAsync();
+        return result == ContentDialogResult.Primary ? dialog.Resolutions : null;
+    }
+}

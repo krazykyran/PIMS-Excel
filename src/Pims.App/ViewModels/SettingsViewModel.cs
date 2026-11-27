@@ -1,0 +1,289 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Pims.App.Services;
+using Pims.Core.Interfaces;
+using Pims.Core.Models;
+
+namespace Pims.App.ViewModels;
+
+public sealed partial class SettingsViewModel : ObservableObject
+{
+    private readonly ILocalCacheRepository _cache;
+    private readonly IRemoteDataProviderFactory _providerFactory;
+    private readonly AppStateService _state;
+
+    public SettingsViewModel(
+        ILocalCacheRepository cache,
+        IRemoteDataProviderFactory providerFactory,
+        AppStateService state)
+    {
+        _cache = cache;
+        _providerFactory = providerFactory;
+        _state = state;
+    }
+
+    // User preferences
+    [ObservableProperty] private string _userInitials = "KM";
+    [ObservableProperty] private string _displayName = string.Empty;
+    [ObservableProperty] private string _dateFormat = "dd/MM/yyyy";
+    [ObservableProperty] private string _itemNoPrefix = "SFAT-NCR-";
+    [ObservableProperty] private string _startupPage = "Register";
+    [ObservableProperty] private string _selectedTheme = "Default";
+    [ObservableProperty] private bool _strictDropdownEnforcement = true;
+    [ObservableProperty] private bool _autoFillCompletedDateOnWitnessed = true;
+
+    public IReadOnlyList<string> StartupPages { get; } = ["Dashboard", "Register", "Connections"];
+    public IReadOnlyList<string> ThemeOptions { get; } = ["Default", "Light", "Dark"];
+
+    // Lookup options management
+    public IReadOnlyList<LookupField> LookupFields { get; } = Enum.GetValues<LookupField>();
+    [ObservableProperty] private LookupField _selectedLookupField = LookupField.WitnessedStatus;
+    [ObservableProperty] private string _newLookupValue = string.Empty;
+    public ObservableCollection<LookupOption> CurrentLookupOptions { get; } = [];
+
+    // Signatory presets management
+    public ObservableCollection<SignatoryPreset> SignatoryPresets { get; } = [];
+    [ObservableProperty] private string _newPresetName = string.Empty;
+    [ObservableProperty] private string _newPresetInitials = string.Empty;
+
+    // Wizard template manager
+    public ObservableCollection<WizardTemplate> WizardTemplates { get; } = [];
+    public IReadOnlyList<WizardTargetField> TargetFields { get; } = [WizardTargetField.Details, WizardTargetField.ChangesMade];
+    public IReadOnlyList<WizardInsertMode> InsertModes { get; } = [WizardInsertMode.Replace, WizardInsertMode.Append, WizardInsertMode.Prepend];
+
+    [ObservableProperty] private WizardTemplate? _selectedTemplate;
+    [ObservableProperty] private string _editTemplateName = string.Empty;
+    [ObservableProperty] private string _editTemplateDescription = string.Empty;
+    [ObservableProperty] private WizardTargetField _editTemplateTarget = WizardTargetField.ChangesMade;
+    [ObservableProperty] private WizardInsertMode _editTemplateInsertMode = WizardInsertMode.Append;
+    [ObservableProperty] private string _editTemplateText = string.Empty;
+    [ObservableProperty] private string _editTemplateAutoStatus = string.Empty;
+    [ObservableProperty] private bool _editTemplateAutoDate;
+
+    partial void OnSelectedLookupFieldChanged(LookupField value)
+    {
+        _ = LoadLookupFieldAsync(value);
+    }
+
+    partial void OnSelectedTemplateChanged(WizardTemplate? value)
+    {
+        if (value is null) return;
+
+        EditTemplateName = value.Name;
+        EditTemplateDescription = value.Description;
+        EditTemplateTarget = value.TargetField;
+        EditTemplateInsertMode = value.InsertMode;
+        EditTemplateText = value.TemplateText;
+        EditTemplateAutoStatus = value.AutoSetWitnessedStatus ?? string.Empty;
+        EditTemplateAutoDate = value.AutoSetCompletedDateToday;
+    }
+
+    [RelayCommand]
+    public async Task LoadAsync()
+    {
+        var prefs = await _cache.GetUserPreferencesAsync();
+        UserInitials = prefs.UserInitials;
+        DisplayName = prefs.DisplayName;
+        DateFormat = prefs.DateFormat;
+        ItemNoPrefix = prefs.ItemNoPrefix;
+        StartupPage = prefs.StartupPage;
+        SelectedTheme = prefs.Theme;
+        StrictDropdownEnforcement = prefs.StrictDropdownEnforcement;
+        AutoFillCompletedDateOnWitnessed = prefs.AutoFillCompletedDateOnWitnessed;
+
+        await LoadLookupFieldAsync(SelectedLookupField);
+        await LoadPresetsAsync();
+        await LoadTemplatesAsync();
+    }
+
+    [RelayCommand]
+    public async Task SavePreferencesAsync()
+    {
+        var prefs = new UserPreferences
+        {
+            Id = 1,
+            UserInitials = string.IsNullOrWhiteSpace(UserInitials) ? "KM" : UserInitials.Trim().ToUpperInvariant(),
+            DisplayName = DisplayName.Trim(),
+            DateFormat = string.IsNullOrWhiteSpace(DateFormat) ? "dd/MM/yyyy" : DateFormat.Trim(),
+            ItemNoPrefix = string.IsNullOrWhiteSpace(ItemNoPrefix) ? "SFAT-NCR-" : ItemNoPrefix.Trim(),
+            StartupPage = StartupPage,
+            Theme = SelectedTheme,
+            StrictDropdownEnforcement = StrictDropdownEnforcement,
+            AutoFillCompletedDateOnWitnessed = AutoFillCompletedDateOnWitnessed
+        };
+
+        await _cache.SaveUserPreferencesAsync(prefs);
+        await _state.RefreshHeaderStateAsync();
+        _state.NotifyThemeChanged(SelectedTheme);
+        _state.ShowStatus("Saved user preferences.");
+    }
+
+    [RelayCommand]
+    public async Task AddLookupOptionAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewLookupValue)) return;
+
+        await _cache.SaveLookupOptionAsync(new LookupOption
+        {
+            Field = SelectedLookupField,
+            Value = NewLookupValue.Trim(),
+            DisplayOrder = CurrentLookupOptions.Count + 1,
+            IsFromRemote = false,
+            IsEnabled = true
+        });
+
+        NewLookupValue = string.Empty;
+        await LoadLookupFieldAsync(SelectedLookupField);
+        _state.NotifyDataChanged();
+        _state.ShowStatus($"Added choice to {SelectedLookupField}.");
+    }
+
+    [RelayCommand]
+    public async Task DeleteLookupOptionAsync(LookupOption? option)
+    {
+        if (option is null) return;
+        await _cache.DeleteLookupOptionAsync(option.Id);
+        await LoadLookupFieldAsync(SelectedLookupField);
+        _state.NotifyDataChanged();
+    }
+
+    [RelayCommand]
+    public async Task PushCurrentLookupToRemoteAsync()
+    {
+        var profile = await _cache.GetActiveConnectionProfileAsync();
+        if (profile is null)
+        {
+            _state.ShowStatus("No active connection profile configured.", isError: true);
+            return;
+        }
+
+        _state.IsBusy = true;
+        try
+        {
+            var provider = _providerFactory.GetProvider(profile.ProviderType);
+            var values = CurrentLookupOptions.Where(x => x.IsEnabled).Select(x => x.Value).ToList();
+            await provider.WriteLookupsAsync(profile, SelectedLookupField, values);
+            _state.ShowStatus($"Pushed {values.Count} '{SelectedLookupField}' choices to {profile.Name}.");
+        }
+        catch (Exception ex)
+        {
+            _state.ShowStatus($"Failed to push lookup list: {ex.Message}", isError: true);
+        }
+        finally
+        {
+            _state.IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    public async Task AddSignatoryPresetAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewPresetName) || string.IsNullOrWhiteSpace(NewPresetInitials)) return;
+
+        await _cache.SaveSignatoryPresetAsync(new SignatoryPreset
+        {
+            Name = NewPresetName.Trim(),
+            Initials = NewPresetInitials.Trim(),
+            DisplayOrder = SignatoryPresets.Count + 1
+        });
+
+        NewPresetName = string.Empty;
+        NewPresetInitials = string.Empty;
+        await LoadPresetsAsync();
+        _state.NotifyDataChanged();
+    }
+
+    [RelayCommand]
+    public async Task DeleteSignatoryPresetAsync(SignatoryPreset? preset)
+    {
+        if (preset is null) return;
+        await _cache.DeleteSignatoryPresetAsync(preset.Id);
+        await LoadPresetsAsync();
+        _state.NotifyDataChanged();
+    }
+
+    [RelayCommand]
+    public void CreateNewTemplate()
+    {
+        var t = new WizardTemplate
+        {
+            Name = "New Quick Template",
+            TargetField = WizardTargetField.ChangesMade,
+            InsertMode = WizardInsertMode.Append,
+            TemplateText = "{Date} {Initials}: [Enter update here]",
+            DisplayOrder = WizardTemplates.Count + 1
+        };
+        WizardTemplates.Add(t);
+        SelectedTemplate = t;
+    }
+
+    [RelayCommand]
+    public async Task SaveSelectedTemplateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(EditTemplateName)) return;
+
+        var template = new WizardTemplate
+        {
+            Id = SelectedTemplate?.Id ?? 0,
+            Name = EditTemplateName.Trim(),
+            Description = EditTemplateDescription.Trim(),
+            TargetField = EditTemplateTarget,
+            InsertMode = EditTemplateInsertMode,
+            TemplateText = EditTemplateText,
+            AutoSetWitnessedStatus = string.IsNullOrWhiteSpace(EditTemplateAutoStatus) ? null : EditTemplateAutoStatus.Trim(),
+            AutoSetCompletedDateToday = EditTemplateAutoDate,
+            DisplayOrder = SelectedTemplate?.DisplayOrder ?? WizardTemplates.Count + 1,
+            IsBuiltIn = SelectedTemplate?.IsBuiltIn ?? false
+        };
+
+        await _cache.SaveWizardTemplateAsync(template);
+        await LoadTemplatesAsync();
+        _state.NotifyDataChanged();
+        _state.ShowStatus($"Saved wizard template '{template.Name}'.");
+    }
+
+    [RelayCommand]
+    public async Task DeleteSelectedTemplateAsync()
+    {
+        if (SelectedTemplate is null || SelectedTemplate.Id == 0) return;
+        var name = SelectedTemplate.Name;
+        await _cache.DeleteWizardTemplateAsync(SelectedTemplate.Id);
+        await LoadTemplatesAsync();
+        _state.NotifyDataChanged();
+        _state.ShowStatus($"Deleted wizard template '{name}'.");
+    }
+
+    private async Task LoadLookupFieldAsync(LookupField field)
+    {
+        var items = await _cache.GetLookupOptionsAsync(field);
+        CurrentLookupOptions.Clear();
+        foreach (var item in items)
+        {
+            CurrentLookupOptions.Add(item);
+        }
+    }
+
+    private async Task LoadPresetsAsync()
+    {
+        var presets = await _cache.GetSignatoryPresetsAsync();
+        SignatoryPresets.Clear();
+        foreach (var p in presets)
+        {
+            SignatoryPresets.Add(p);
+        }
+    }
+
+    private async Task LoadTemplatesAsync()
+    {
+        var selectedId = SelectedTemplate?.Id;
+        var templates = await _cache.GetWizardTemplatesAsync();
+        WizardTemplates.Clear();
+        foreach (var t in templates)
+        {
+            WizardTemplates.Add(t);
+        }
+
+        SelectedTemplate = WizardTemplates.FirstOrDefault(t => t.Id == selectedId) ?? WizardTemplates.FirstOrDefault();
+    }
+}

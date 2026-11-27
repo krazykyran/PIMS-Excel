@@ -1,0 +1,143 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
+using Pims.App.Services;
+using Pims.App.ViewModels;
+using Pims.Core.Models;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
+
+namespace Pims.App.Views;
+
+public sealed partial class RegisterPage : Page
+{
+    public RegisterViewModel ViewModel { get; }
+    private readonly AppStateService _state;
+    private CancellationTokenSource? _searchDebounceCts;
+
+    public RegisterPage()
+    {
+        ViewModel = App.Services.GetRequiredService<RegisterViewModel>();
+        _state = App.Services.GetRequiredService<AppStateService>();
+        InitializeComponent();
+    }
+
+    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        _state.DataChanged += State_DataChanged;
+
+        var filter = e.Parameter as NcrFilterCriteria ?? _state.PendingRegisterFilter;
+        _state.PendingRegisterFilter = null;
+        await ViewModel.InitializeAsync(filter);
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        _state.DataChanged -= State_DataChanged;
+    }
+
+    private async void State_DataChanged(object? sender, EventArgs e)
+    {
+        await ViewModel.ReloadLookupsAndTemplatesAsync();
+        await ViewModel.ApplyFiltersAsync();
+    }
+
+    private async void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput)
+        {
+            return;
+        }
+
+        _searchDebounceCts?.Cancel();
+        _searchDebounceCts = new CancellationTokenSource();
+        var token = _searchDebounceCts.Token;
+
+        try
+        {
+            await Task.Delay(220, token);
+            await ViewModel.ApplyFiltersAsync();
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    private async void SearchBox_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        await ViewModel.ApplyFiltersAsync();
+    }
+
+    private async void FilterControl_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        await ViewModel.ApplyFiltersAsync();
+    }
+
+    private async void QuickPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string preset)
+        {
+            await ViewModel.ApplyQuickPresetAsync(preset);
+        }
+    }
+
+    private void SectionSuggestBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
+        {
+            var term = sender.Text?.Trim() ?? string.Empty;
+            sender.ItemsSource = string.IsNullOrEmpty(term)
+                ? ViewModel.KnownSections.ToList()
+                : ViewModel.KnownSections
+                    .Where(s => s.Contains(term, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+        }
+    }
+
+    private void WizardTemplate_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is WizardTemplate template)
+        {
+            ViewModel.ApplyWizardTemplate(template);
+        }
+    }
+
+    private void SignatoryChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is SignatoryChipViewModel chip)
+        {
+            ViewModel.ToggleSignatory(chip);
+        }
+    }
+
+    private void SignatoryPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is SignatoryPreset preset)
+        {
+            ViewModel.ApplySignatoryPreset(preset);
+        }
+    }
+
+    private async void ExportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new FileSavePicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+            SuggestedFileName = $"SCADA_NCR_Export_{DateTime.Now:yyyyMMdd_HHmm}"
+        };
+        picker.FileTypeChoices.Add("CSV Spreadsheet", [".csv"]);
+
+        var hwnd = WindowNative.GetWindowHandle(App.MainWindowInstance);
+        InitializeWithWindow.Initialize(picker, hwnd);
+
+        var file = await picker.PickSaveFileAsync();
+        if (file is null) return;
+
+        var csv = ViewModel.ExportFilteredCsv();
+        await File.WriteAllTextAsync(file.Path, csv);
+        _state.ShowStatus($"Exported {ViewModel.Items.Count} filtered items to '{file.Name}'.");
+    }
+}

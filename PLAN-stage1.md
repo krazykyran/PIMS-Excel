@@ -183,11 +183,11 @@ A **Fluent NavigationView shell** with a **Master-Detail split workspace** for t
 
 ### Implementation Checklist
 
-- [ ] Scaffold `Pims` solution (`Core`, `Data`, `App` WinUI 3, `Tests`) with DI, MVVM toolkit, and `SCADA` A–M domain models
-- [ ] Implement SQLite offline cache (EF Core + FTS5 full-text search + pending sync outbox) and row-hash conflict tracking
-- [ ] Implement `ClosedXmlExcelProvider` for `SCADA` A–M and `DropDown` sheet with `Table243` row-bound safety and `Signed` normalization
-- [ ] Build WinUI 3 `MainWindow` shell and Master-Detail NCR Register page with search/filter, constrained dropdowns, `Signed` chips, and quick-template wizard buttons
-- [ ] Build statistical Dashboard page replicating and expanding `NCR Stats` with KPI cards, clickable breakdown matrix, and `LiveCharts2` charts
-- [ ] Build Connections & Sync and Settings pages (connection profiles, lookup list overrides, signatory presets, wizard template manager, conflict diff dialog)
-- [ ] Implement `GraphExcelProvider` (Entra ID + MSAL.NET WAM + Microsoft Graph Workbook API) and `SqlServerProvider` (local/Azure SQL + Excel-to-SQL migration)
-- [ ] Add xUnit tests for Excel parsing edge cases, NCR stats accuracy, wizard template expansion, FTS5 search, and sync conflict resolution
+- [x] Scaffold `Pims` solution (`Core`, `Data`, `App` WinUI 3, `Tests`) with DI, MVVM toolkit, and `SCADA` A–M domain models
+- [x] Implement SQLite offline cache (EF Core + FTS5 full-text search + pending sync outbox) and row-hash conflict tracking
+- [x] Implement `ClosedXmlExcelProvider` for `SCADA` A–M and `DropDown` sheet with `Table243` row-bound safety and `Signed` normalization
+- [x] Build WinUI 3 `MainWindow` shell and Master-Detail NCR Register page with search/filter, constrained dropdowns, `Signed` chips, and quick-template wizard buttons
+- [x] Build statistical Dashboard page replicating and expanding `NCR Stats` with KPI cards, clickable breakdown matrix, and `LiveCharts2` charts
+- [x] Build Connections & Sync and Settings pages (connection profiles, lookup list overrides, signatory presets, wizard template manager, conflict diff dialog)
+- [x] Implement `GraphExcelProvider` (Entra ID + MSAL.NET WAM + Microsoft Graph Workbook API) and `SqlServerProvider` (local/Azure SQL + Excel-to-SQL migration)
+- [x] Add xUnit tests for Excel parsing edge cases, NCR stats accuracy, wizard template expansion, FTS5 search, and sync conflict resolution

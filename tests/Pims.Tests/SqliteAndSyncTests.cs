@@ -1,0 +1,198 @@
+using Microsoft.EntityFrameworkCore;
+using Pims.Core.Interfaces;
+using Pims.Core.Models;
+using Pims.Core.Services;
+using Pims.Data.Cache;
+using Pims.Data.Providers;
+using Pims.Data.Sync;
+using Xunit;
+
+namespace Pims.Tests;
+
+public sealed class SqliteAndSyncTests : IDisposable
+{
+    private readonly string _dbPath;
+    private readonly SqliteCacheRepository _repo;
+
+    public SqliteAndSyncTests()
+    {
+        _dbPath = Path.Combine(Path.GetTempPath(), $"pims_test_{Guid.NewGuid():N}.db");
+        var factory = new TestDbContextFactory(_dbPath);
+        _repo = new SqliteCacheRepository(factory);
+    }
+
+    [Fact]
+    public async Task Fts5SearchAndFacetFilters_ReturnMatchingItems()
+    {
+        await _repo.InitializeAsync();
+
+        await _repo.SaveItemLocallyAsync(new NcrItem
+        {
+            ItemNo = "SFAT-NCR-618",
+            Date = new DateOnly(2026, 11, 20),
+            Category = "PLC / SCADA",
+            Type = "CR",
+            Responsible = "SGA",
+            Priority = "High",
+            Section = "WTP Main Plant",
+            Details = "PEFD 3.4.6: WTP Shutdown FIC setpoint ramping.",
+            ChangesMade = "OM & KM suggested freeze SP ramping.",
+            ToBeActionedBy = "GHD/WTA",
+            WitnessedStatus = "Not Ready"
+        });
+
+        await _repo.SaveItemLocallyAsync(new NcrItem
+        {
+            ItemNo = "SFAT-NCR-620",
+            Date = new DateOnly(2026, 11, 21),
+            Category = "PLC / SCADA",
+            Type = "NC",
+            Responsible = "SGA",
+            Priority = "Low",
+            Section = "Filtration",
+            Details = "PEFD 10.4.4 DAFF train controlled shutdown.",
+            ToBeActionedBy = "SGA",
+            WitnessedStatus = "Witnessed"
+        });
+
+        var ftsResults = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { SearchQuery = "ramping" });
+        Assert.Single(ftsResults);
+        Assert.Equal("SFAT-NCR-618", ftsResults[0].ItemNo);
+
+        var openHigh = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { OnlyOpen = true, Priority = "High" });
+        Assert.Single(openHigh);
+        Assert.Equal("SFAT-NCR-618", openHigh[0].ItemNo);
+    }
+
+    [Fact]
+    public async Task SyncService_DetectsAndResolvesConflicts_AndMigratesToTarget()
+    {
+        await _repo.InitializeAsync();
+
+        var remoteItem = new NcrItem
+        {
+            ItemNo = "SFAT-NCR-100",
+            Date = new DateOnly(2026, 10, 1),
+            Category = "PLC / SCADA",
+            Type = "NC",
+            Responsible = "SGA",
+            Priority = "High",
+            Section = "Filtration",
+            Details = "Original details",
+            ToBeActionedBy = "SGA",
+            WitnessedStatus = "Not Ready",
+            ExcelRowNumber = 3
+        };
+        remoteItem.RemoteRowHash = NcrRowHasher.ComputeHash(remoteItem);
+
+        var fakeRemote = new InMemoryRemoteProvider(RemoteProviderType.LocalExcel, [remoteItem]);
+        var fakeSqlTarget = new InMemoryRemoteProvider(RemoteProviderType.SqlServer, []);
+        var factory = new RemoteDataProviderFactory([fakeRemote, fakeSqlTarget]);
+        var sync = new SyncService(_repo, factory);
+
+        var excelProfile = new ConnectionProfile { Name = "Excel", ProviderType = RemoteProviderType.LocalExcel, IsActive = true };
+        excelProfile = await _repo.SaveConnectionProfileAsync(excelProfile);
+
+        // Initial pull
+        var pull = await sync.PullAsync(excelProfile);
+        Assert.True(pull.Succeeded);
+        Assert.Equal(1, pull.PulledCount);
+
+        // Local user edits item
+        var localEdit = (await _repo.GetByItemNoAsync("SFAT-NCR-100"))!;
+        localEdit.ChangesMade = "Local offline fix logged";
+        await _repo.SaveItemLocallyAsync(localEdit, markDirty: true);
+
+        // Meanwhile someone else edits the same row remotely
+        fakeRemote.MutateRemote("SFAT-NCR-100", r => r.ChangesMade = "Remote SharePoint edit");
+
+        // Push should detect the conflict
+        var push = await sync.PushAsync(excelProfile);
+        Assert.False(push.Succeeded);
+        Assert.Single(push.Conflicts);
+        Assert.Contains("Changes Made", push.Conflicts[0].DifferingFields);
+
+        // Resolve conflict by keeping local change
+        var resolved = await sync.ResolveConflictsAsync(
+            excelProfile,
+            new Dictionary<string, ConflictResolutionChoice> { ["SFAT-NCR-100"] = ConflictResolutionChoice.KeepLocal },
+            push.Conflicts);
+
+        Assert.True(resolved.Succeeded);
+        Assert.Equal("Local offline fix logged", fakeRemote.Items[0].ChangesMade);
+        Assert.Empty(await _repo.GetPendingChangesAsync());
+
+        // Migrate entire SQLite cache to Cloud SQL target
+        var sqlProfile = new ConnectionProfile { Name = "Azure SQL", ProviderType = RemoteProviderType.SqlServer };
+        var migration = await sync.MigrateCacheToTargetAsync(sqlProfile);
+        Assert.True(migration.Succeeded);
+        Assert.Single(fakeSqlTarget.Items);
+        Assert.Equal("Local offline fix logged", fakeSqlTarget.Items[0].ChangesMade);
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        if (File.Exists(_dbPath))
+        {
+            try { File.Delete(_dbPath); } catch { }
+        }
+    }
+
+    private sealed class TestDbContextFactory(string dbPath) : IDbContextFactory<NcrCacheDbContext>
+    {
+        public NcrCacheDbContext CreateDbContext()
+        {
+            var opts = new DbContextOptionsBuilder<NcrCacheDbContext>()
+                .UseSqlite($"Data Source={dbPath}")
+                .Options;
+            return new NcrCacheDbContext(opts);
+        }
+    }
+
+    private sealed class InMemoryRemoteProvider : IRemoteDataProvider
+    {
+        public RemoteProviderType ProviderType { get; }
+        public List<NcrItem> Items { get; }
+
+        public InMemoryRemoteProvider(RemoteProviderType type, IEnumerable<NcrItem> seed)
+        {
+            ProviderType = type;
+            Items = seed.Select(x => x.Clone()).ToList();
+        }
+
+        public void MutateRemote(string itemNo, Action<NcrItem> mutate)
+        {
+            var item = Items.Single(x => x.ItemNo == itemNo);
+            mutate(item);
+            item.RemoteRowHash = NcrRowHasher.ComputeHash(item);
+        }
+
+        public Task<ConnectionTestResult> TestConnectionAsync(ConnectionProfile profile, CancellationToken ct = default) =>
+            Task.FromResult(new ConnectionTestResult { Succeeded = true, DetectedRowCount = Items.Count });
+
+        public Task<IReadOnlyList<NcrItem>> ReadAllItemsAsync(ConnectionProfile profile, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<NcrItem>>(Items.Select(x => x.Clone()).ToList());
+
+        public Task<IReadOnlyDictionary<LookupField, IReadOnlyList<string>>> ReadLookupsAsync(ConnectionProfile profile, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyDictionary<LookupField, IReadOnlyList<string>>>(new Dictionary<LookupField, IReadOnlyList<string>>());
+
+        public Task<IReadOnlyList<NcrItem>> UpsertItemsAsync(ConnectionProfile profile, IReadOnlyList<NcrItem> items, CancellationToken ct = default)
+        {
+            var result = new List<NcrItem>();
+            foreach (var item in items)
+            {
+                var clone = item.Clone();
+                clone.RemoteRowHash = NcrRowHasher.ComputeHash(clone);
+                var idx = Items.FindIndex(x => x.ItemNo == item.ItemNo);
+                if (idx >= 0) Items[idx] = clone;
+                else Items.Add(clone);
+                result.Add(clone.Clone());
+            }
+            return Task.FromResult<IReadOnlyList<NcrItem>>(result);
+        }
+
+        public Task WriteLookupsAsync(ConnectionProfile profile, LookupField field, IReadOnlyList<string> values, CancellationToken ct = default) =>
+            Task.CompletedTask;
+    }
+}

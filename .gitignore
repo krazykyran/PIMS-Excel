@@ -1,0 +1,42 @@
+## .NET / Visual Studio / WinUI 3
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+AppPackages/
+BundleArtifacts/
+*.appx
+*.appxbundle
+*.appxupload
+*.msix
+*.msixbundle
+*.msixupload
+*.cer
+*.pfx
+
+## Local databases & runtime data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+## User secrets & local config
+appsettings.local.json
+secrets.json
+
+## Excel temporary lock files
+~$*.xlsx
+~$*.xlsm
+
+## OS / IDE
+.DS_Store
+Thumbs.db
+*.log

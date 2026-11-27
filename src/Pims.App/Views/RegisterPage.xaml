@@ -1,0 +1,488 @@
+<Page
+    x:Class="Pims.App.Views.RegisterPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.UI.Controls"
+    xmlns:models="using:Pims.Core.Models"
+    xmlns:vm="using:Pims.App.ViewModels">
+
+    <Grid Padding="16,12,16,12" RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Search, Quick Presets & Primary Commands -->
+        <Grid Grid.Row="0" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <AutoSuggestBox
+                x:Name="SearchBox"
+                Grid.Column="0"
+                PlaceholderText="Search Item No, Section, Details, Changes, Signed..."
+                QueryIcon="Find"
+                Text="{x:Bind ViewModel.SearchQuery, Mode=TwoWay}"
+                TextChanged="SearchBox_TextChanged"
+                QuerySubmitted="SearchBox_QuerySubmitted" />
+
+            <!-- Quick Filter Presets -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Content="All" Padding="10,4" Click="QuickPreset_Click" Tag="All" />
+                <Button Content="Open Only" Padding="10,4" Click="QuickPreset_Click" Tag="Open" />
+                <Button Content="Ready to Witness" Padding="10,4" Click="QuickPreset_Click" Tag="Ready" />
+                <Button Content="High Open" Padding="10,4" Click="QuickPreset_Click" Tag="High" />
+                <Button Content="Unsynced" Padding="10,4" Click="QuickPreset_Click" Tag="Dirty" />
+                <TextBlock
+                    Text="{x:Bind ViewModel.ResultSummary, Mode=OneWay}"
+                    VerticalAlignment="Center"
+                    Margin="8,0,0,0"
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <!-- Primary Actions -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                <Button Command="{x:Bind ViewModel.CreateNewNcrCommand}" Style="{StaticResource AccentButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE710;" FontSize="12" />
+                        <TextBlock Text="New NCR" />
+                    </StackPanel>
+                </Button>
+                <Button Content="Export CSV" Click="ExportCsv_Click" />
+                <ToggleButton
+                    IsChecked="{x:Bind ViewModel.IsInspectorOpen, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Show or hide Issue Inspector">
+                    <FontIcon Glyph="&#xE90D;" FontSize="14" />
+                </ToggleButton>
+            </StackPanel>
+        </Grid>
+
+        <!-- Row 1: Multi-Facet Filter Bar -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="10,8">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ComboBox
+                    Grid.Column="0"
+                    Header="Action By"
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{x:Bind ViewModel.FilterOwners, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedFilterOwner, Mode=TwoWay}"
+                    SelectionChanged="FilterControl_Changed" />
+
+                <ComboBox
+                    Grid.Column="1"
+                    Header="Witnessed Status"
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{x:Bind ViewModel.FilterStatuses, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedFilterStatus, Mode=TwoWay}"
+                    SelectionChanged="FilterControl_Changed" />
+
+                <ComboBox
+                    Grid.Column="2"
+                    Header="Type"
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{x:Bind ViewModel.FilterTypes, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedFilterType, Mode=TwoWay}"
+                    SelectionChanged="FilterControl_Changed" />
+
+                <ComboBox
+                    Grid.Column="3"
+                    Header="Priority"
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{x:Bind ViewModel.FilterPriorities, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedFilterPriority, Mode=TwoWay}"
+                    SelectionChanged="FilterControl_Changed" />
+
+                <ComboBox
+                    Grid.Column="4"
+                    Header="Category"
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{x:Bind ViewModel.FilterCategories, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedFilterCategory, Mode=TwoWay}"
+                    SelectionChanged="FilterControl_Changed" />
+
+                <ComboBox
+                    Grid.Column="5"
+                    Header="Section"
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{x:Bind ViewModel.FilterSections, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedFilterSection, Mode=TwoWay}"
+                    SelectionChanged="FilterControl_Changed" />
+
+                <Button
+                    Grid.Column="6"
+                    Content="Clear"
+                    VerticalAlignment="Bottom"
+                    Command="{x:Bind ViewModel.ClearFiltersCommand}" />
+            </Grid>
+        </Border>
+
+        <!-- Row 2: Master-Detail Split Workspace -->
+        <Grid Grid.Row="2" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.35*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Master Pane: High-Density SCADA NCR DataGrid -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="0">
+                <controls:DataGrid
+                    x:Name="NcrDataGrid"
+                    ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedItem, Mode=TwoWay}"
+                    AutoGenerateColumns="False"
+                    IsReadOnly="True"
+                    SelectionMode="Single"
+                    GridLinesVisibility="Horizontal"
+                    AlternatingRowBackground="{ThemeResource SubtleFillColorTertiaryBrush}"
+                    RowHeight="42"
+                    CanUserReorderColumns="True"
+                    CanUserResizeColumns="True">
+                    <controls:DataGrid.Columns>
+                        <controls:DataGridTextColumn Header="Item No." Binding="{Binding ItemNo}" Width="118" />
+                        <controls:DataGridTextColumn Header="Date" Binding="{Binding Date, Converter={StaticResource DateOnlyStr}}" Width="92" />
+                        <controls:DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="62" />
+                        <controls:DataGridTemplateColumn Header="Priority" Width="82">
+                            <controls:DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="models:NcrItem">
+                                    <Border
+                                        CornerRadius="4"
+                                        Padding="6,2"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Background="{x:Bind Priority, Converter={StaticResource PriorityBrush}}">
+                                        <TextBlock Text="{x:Bind Priority}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                                    </Border>
+                                </DataTemplate>
+                            </controls:DataGridTemplateColumn.CellTemplate>
+                        </controls:DataGridTemplateColumn>
+                        <controls:DataGridTextColumn Header="Section" Binding="{Binding Section}" Width="135" />
+                        <controls:DataGridTextColumn Header="NC / CR Details" Binding="{Binding Details}" Width="*" />
+                        <controls:DataGridTextColumn Header="Action By" Binding="{Binding ToBeActionedBy}" Width="90" />
+                        <controls:DataGridTemplateColumn Header="Witnessed Status" Width="145">
+                            <controls:DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="models:NcrItem">
+                                    <Border
+                                        CornerRadius="4"
+                                        Padding="8,2"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center"
+                                        Background="{x:Bind WitnessedStatus, Converter={StaticResource StatusBrush}}">
+                                        <TextBlock Text="{x:Bind WitnessedStatus}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                                    </Border>
+                                </DataTemplate>
+                            </controls:DataGridTemplateColumn.CellTemplate>
+                        </controls:DataGridTemplateColumn>
+                        <controls:DataGridTextColumn Header="Completed" Binding="{Binding CompletedDate, Converter={StaticResource DateOnlyStr}}" Width="92" />
+                        <controls:DataGridTemplateColumn Header="Sync" Width="54">
+                            <controls:DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="models:NcrItem">
+                                    <Ellipse
+                                        Width="10"
+                                        Height="10"
+                                        Fill="#D8820E"
+                                        Visibility="{x:Bind IsDirty, Converter={StaticResource BoolToVis}}"
+                                        ToolTipService.ToolTip="Pending sync to remote"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </controls:DataGridTemplateColumn.CellTemplate>
+                        </controls:DataGridTemplateColumn>
+                    </controls:DataGrid.Columns>
+                </controls:DataGrid>
+            </Border>
+
+            <!-- Detail Pane: Collapsible Structured Issue Editor with Wizard Buttons -->
+            <Border
+                Grid.Column="1"
+                Width="510"
+                Style="{StaticResource CardBorderStyle}"
+                Padding="0"
+                Visibility="{x:Bind ViewModel.IsInspectorOpen, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Inspector Header -->
+                    <Border
+                        Grid.Row="0"
+                        Padding="16,12"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,0,0,1">
+                        <Grid>
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind ViewModel.EditItemNo, Mode=OneWay}" FontSize="18" FontWeight="Bold" />
+                                <TextBlock Text="{x:Bind ViewModel.EditRowMetaText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <Border
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                CornerRadius="10"
+                                Padding="8,2"
+                                Background="#D8820E"
+                                Visibility="{x:Bind ViewModel.HasUnsavedEditorEdits, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Unsaved edits" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Scrollable Editor Body -->
+                    <ScrollViewer
+                        Grid.Row="1"
+                        Padding="16,12"
+                        Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Spacing="12">
+                            <!-- Row A: Dates -->
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CalendarDatePicker
+                                    Grid.Column="0"
+                                    Header="Date Raised (Col B)"
+                                    DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}"
+                                    HorizontalAlignment="Stretch"
+                                    Date="{x:Bind ViewModel.EditDate, Mode=TwoWay}" />
+                                <CalendarDatePicker
+                                    Grid.Column="1"
+                                    Header="Completed Date (Col L)"
+                                    DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}"
+                                    HorizontalAlignment="Stretch"
+                                    Date="{x:Bind ViewModel.EditCompletedDate, Mode=TwoWay}" />
+                                <Button
+                                    Grid.Column="2"
+                                    Content="Clear"
+                                    VerticalAlignment="Bottom"
+                                    Padding="8,5"
+                                    Command="{x:Bind ViewModel.ClearCompletedDateCommand}" />
+                            </Grid>
+
+                            <!-- Row B: Constrained DropDown Fields -->
+                            <Grid ColumnSpacing="10" RowSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <ComboBox
+                                    Grid.Row="0" Grid.Column="0"
+                                    Header="Category (Col C)"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{x:Bind ViewModel.EditorCategories, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.EditCategory, Mode=TwoWay}" />
+
+                                <ComboBox
+                                    Grid.Row="0" Grid.Column="1"
+                                    Header="Type (Col D)"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{x:Bind ViewModel.EditorTypes, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.EditType, Mode=TwoWay}" />
+
+                                <ComboBox
+                                    Grid.Row="1" Grid.Column="0"
+                                    Header="Responsible (Col E)"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{x:Bind ViewModel.EditorResponsibles, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.EditResponsible, Mode=TwoWay}" />
+
+                                <ComboBox
+                                    Grid.Row="1" Grid.Column="1"
+                                    Header="Priority (Col F)"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{x:Bind ViewModel.EditorPriorities, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.EditPriority, Mode=TwoWay}" />
+
+                                <ComboBox
+                                    Grid.Row="2" Grid.Column="0"
+                                    Header="To be Actioned By (Col J)"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{x:Bind ViewModel.EditorActionOwners, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.EditToBeActionedBy, Mode=TwoWay}" />
+
+                                <ComboBox
+                                    Grid.Row="2" Grid.Column="1"
+                                    Header="Witnessed Status (Col K)"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{x:Bind ViewModel.EditorStatuses, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.EditWitnessedStatus, Mode=TwoWay}" />
+                            </Grid>
+
+                            <!-- Section Autocomplete -->
+                            <AutoSuggestBox
+                                x:Name="SectionSuggestBox"
+                                Header="Plant Section (Col G)"
+                                PlaceholderText="e.g., Filtration, Backwash, WTP Main Plant, DAF..."
+                                Text="{x:Bind ViewModel.EditSection, Mode=TwoWay}"
+                                TextChanged="SectionSuggestBox_TextChanged" />
+
+                            <!-- NC / CR Details + Quick Template Wizard Strip -->
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="NC / CR Details (Col H) — Quick-Template Wizards" Style="{StaticResource FieldLabelStyle}" />
+                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.DetailsTemplates, Mode=OneWay}">
+                                    <ItemsRepeater.Layout>
+                                        <UniformGridLayout MinItemWidth="145" MinRowSpacing="4" MinColumnSpacing="6" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="models:WizardTemplate">
+                                            <Button
+                                                Content="{x:Bind Name}"
+                                                ToolTipService.ToolTip="{x:Bind Description}"
+                                                Style="{StaticResource WizardChipButtonStyle}"
+                                                HorizontalAlignment="Stretch"
+                                                DataContext="{x:Bind}"
+                                                Click="WizardTemplate_Click" />
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+                                <TextBox
+                                    Text="{x:Bind ViewModel.EditDetails, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    AcceptsReturn="True"
+                                    TextWrapping="Wrap"
+                                    MinHeight="95"
+                                    MaxHeight="190"
+                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                    PlaceholderText="Describe the non-conformance or change request..." />
+                            </StackPanel>
+
+                            <!-- Changes Made + Quick Append Wizard Strip -->
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Changes Made (Col I) — Quick-Append Log Wizards" Style="{StaticResource FieldLabelStyle}" />
+                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.ChangesMadeTemplates, Mode=OneWay}">
+                                    <ItemsRepeater.Layout>
+                                        <UniformGridLayout MinItemWidth="145" MinRowSpacing="4" MinColumnSpacing="6" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="models:WizardTemplate">
+                                            <Button
+                                                Content="{x:Bind Name}"
+                                                ToolTipService.ToolTip="{x:Bind Description}"
+                                                Style="{StaticResource WizardChipButtonStyle}"
+                                                HorizontalAlignment="Stretch"
+                                                DataContext="{x:Bind}"
+                                                Click="WizardTemplate_Click" />
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+                                <TextBox
+                                    Text="{x:Bind ViewModel.EditChangesMade, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    AcceptsReturn="True"
+                                    TextWrapping="Wrap"
+                                    MinHeight="95"
+                                    MaxHeight="190"
+                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                    PlaceholderText="Date &amp; initial-stamped log of modifications and witnessing..." />
+                            </StackPanel>
+
+                            <!-- Signed Initials Picker (Col M) -->
+                            <StackPanel Spacing="6">
+                                <Grid>
+                                    <TextBlock Text="Signed Initials (Col M)" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                        <Button
+                                            Content="+ My Initials"
+                                            FontSize="11"
+                                            Padding="8,2"
+                                            Command="{x:Bind ViewModel.AddMyInitialsCommand}" />
+                                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.SignatoryPresets, Mode=OneWay}">
+                                            <ItemsRepeater.Layout>
+                                                <StackLayout Orientation="Horizontal" Spacing="6" />
+                                            </ItemsRepeater.Layout>
+                                            <ItemsRepeater.ItemTemplate>
+                                                <DataTemplate x:DataType="models:SignatoryPreset">
+                                                    <Button
+                                                        Content="{x:Bind Name}"
+                                                        FontSize="11"
+                                                        Padding="8,2"
+                                                        DataContext="{x:Bind}"
+                                                        Click="SignatoryPreset_Click" />
+                                                </DataTemplate>
+                                            </ItemsRepeater.ItemTemplate>
+                                        </ItemsRepeater>
+                                    </StackPanel>
+                                </Grid>
+
+                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.SignatoryChips, Mode=OneWay}">
+                                    <ItemsRepeater.Layout>
+                                        <UniformGridLayout MinItemWidth="54" MinRowSpacing="4" MinColumnSpacing="6" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SignatoryChipViewModel">
+                                            <ToggleButton
+                                                Content="{x:Bind Initials}"
+                                                IsChecked="{x:Bind IsSelected, Mode=OneWay}"
+                                                HorizontalAlignment="Stretch"
+                                                Padding="6,3"
+                                                FontSize="12"
+                                                DataContext="{x:Bind}"
+                                                Click="SignatoryChip_Click" />
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+
+                                <TextBox
+                                    Text="{x:Bind ViewModel.EditSigned, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    AcceptsReturn="True"
+                                    MinHeight="56"
+                                    MaxHeight="100"
+                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                    PlaceholderText="Newline-separated initials (e.g., JH, MM, KM, OM)..." />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Empty selection state -->
+                    <TextBlock
+                        Grid.Row="1"
+                        Text="Select an NCR item on the left or click '+ New NCR' to begin editing."
+                        Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource InverseBoolToVis}}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        TextWrapping="Wrap"
+                        Margin="24"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                    <!-- Sticky Save / Sync / Revert Footer -->
+                    <Border
+                        Grid.Row="2"
+                        Padding="16,10"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,1,0,0"
+                        Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                            <Button Content="Revert" Command="{x:Bind ViewModel.RevertEditorCommand}" />
+                            <Button Content="Save to Cache" Command="{x:Bind ViewModel.SaveLocalCommand}" />
+                            <Button
+                                Content="Save &amp; Sync"
+                                Style="{StaticResource AccentButtonStyle}"
+                                Command="{x:Bind ViewModel.SaveAndSyncCommand}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>
