@@ -154,27 +154,37 @@ public sealed class SqliteAndSyncTests : IDisposable
                         Name TEXT NOT NULL,
                         ProviderType INTEGER NOT NULL,
                         IsActive INTEGER NOT NULL,
-                        LocalFilePath TEXT NOT NULL DEFAULT '',
-                        TenantId TEXT NOT NULL DEFAULT '',
-                        ClientId TEXT NOT NULL DEFAULT '',
-                        SharePointSiteUrl TEXT NOT NULL DEFAULT '',
-                        DriveId TEXT NOT NULL DEFAULT '',
-                        DriveItemId TEXT NOT NULL DEFAULT '',
-                        WorkbookRelativePath TEXT NOT NULL DEFAULT '',
-                        WorksheetName TEXT NOT NULL DEFAULT 'SCADA',
-                        DropdownWorksheetName TEXT NOT NULL DEFAULT 'DropDown',
-                        HeaderRow INTEGER NOT NULL DEFAULT 2,
-                        MaxColumn TEXT NOT NULL DEFAULT 'M',
-                        SqlServer TEXT NOT NULL DEFAULT '',
-                        SqlDatabase TEXT NOT NULL DEFAULT 'PimsNcr',
-                        SqlAuthMode INTEGER NOT NULL DEFAULT 0,
-                        SqlUsername TEXT NOT NULL DEFAULT '',
-                        SqlPassword TEXT NOT NULL DEFAULT '',
-                        SqlTrustServerCertificate INTEGER NOT NULL DEFAULT 0,
+                        LocalFilePath TEXT NOT NULL,
+                        TenantId TEXT NOT NULL,
+                        ClientId TEXT NOT NULL,
+                        SharePointSiteUrl TEXT NOT NULL,
+                        DriveId TEXT NOT NULL,
+                        DriveItemId TEXT NOT NULL,
+                        WorkbookRelativePath TEXT NOT NULL,
+                        WorksheetName TEXT NOT NULL,
+                        DropdownWorksheetName TEXT NOT NULL,
+                        HeaderRow INTEGER NOT NULL,
+                        MaxColumn TEXT NOT NULL,
+                        SqlServer TEXT NOT NULL,
+                        SqlDatabase TEXT NOT NULL,
+                        SqlAuthMode INTEGER NOT NULL,
+                        SqlUsername TEXT NOT NULL,
+                        SqlPassword TEXT NOT NULL,
+                        SqlTrustServerCertificate INTEGER NOT NULL,
                         LastSyncedUtc TEXT NULL
                     );
-                    INSERT INTO ConnectionProfiles (Name, ProviderType, IsActive, SharePointSiteUrl)
-                    VALUES ('Legacy SP', 1, 1, 'https://contoso.sharepoint.com/sites/CWSS1');
+                    INSERT INTO ConnectionProfiles (
+                        Name, ProviderType, IsActive, LocalFilePath,
+                        TenantId, ClientId, SharePointSiteUrl, DriveId, DriveItemId, WorkbookRelativePath,
+                        WorksheetName, DropdownWorksheetName, HeaderRow, MaxColumn,
+                        SqlServer, SqlDatabase, SqlAuthMode, SqlUsername, SqlPassword, SqlTrustServerCertificate
+                    )
+                    VALUES (
+                        'Legacy SP', 1, 1, '',
+                        '', '', 'https://contoso.sharepoint.com/sites/CWSS1', '', '', '',
+                        'SCADA', 'DropDown', 2, 'M',
+                        '', 'PimsNcr', 0, '', '', 0
+                    );
                     """;
                 await cmd.ExecuteNonQueryAsync();
             }
@@ -189,6 +199,25 @@ public sealed class SqliteAndSyncTests : IDisposable
             Assert.Equal("https://contoso.sharepoint.com/sites/CWSS1", upgraded.SharePointLinkUrl);
             Assert.True(upgraded.RunExcelMinimized);
             Assert.True(upgraded.KeepExcelSessionOpen);
+
+            // Verify inserting a brand-new Stage 2 profile AND setting it active succeeds without NOT NULL errors
+            var created = await repo.SaveConnectionProfileAsync(new ConnectionProfile
+            {
+                Name = "SharePoint Excel Live",
+                ProviderType = RemoteProviderType.SharePointExcel,
+                IsActive = true,
+                SharePointLinkUrl = "https://contoso.sharepoint.com/sites/CWSS1/Shared Documents/NCR.xlsx",
+                ResolvedWorkbookUrl = "https://contoso.sharepoint.com/sites/CWSS1/Shared Documents/NCR.xlsx",
+                WorkbookDisplayName = "NCR.xlsx"
+            });
+            await repo.SetActiveConnectionProfileAsync(created.Id);
+
+            var afterInsert = await repo.GetConnectionProfilesAsync();
+            Assert.Equal(2, afterInsert.Count);
+            var active = await repo.GetActiveConnectionProfileAsync();
+            Assert.NotNull(active);
+            Assert.Equal("SharePoint Excel Live", active.Name);
+            Assert.True(active.IsActive);
         }
         finally
         {

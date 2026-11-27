@@ -113,7 +113,9 @@ public sealed class NcrCacheDbContext : DbContext
 
     /// <summary>
     /// Idempotently upgrades pre-Stage-2 SQLite ConnectionProfiles tables to include
-    /// SharePoint-via-Desktop-Excel columns without disturbing existing cached NCR data.
+    /// SharePoint-via-Desktop-Excel columns and drop orphaned legacy NOT NULL Graph/Entra columns
+    /// (TenantId, ClientId, SharePointSiteUrl, DriveId, DriveItemId, WorkbookRelativePath)
+    /// without disturbing existing cached NCR data.
     /// </summary>
     public async Task EnsureConnectionProfileSchemaAsync(CancellationToken ct = default)
     {
@@ -142,6 +144,116 @@ public sealed class NcrCacheDbContext : DbContext
                 return;
             }
 
+            string[] legacyCols =
+            [
+                "TenantId",
+                "ClientId",
+                "SharePointSiteUrl",
+                "DriveId",
+                "DriveItemId",
+                "WorkbookRelativePath"
+            ];
+
+            var hasLegacyColumns = legacyCols.Any(existingCols.Contains);
+
+            if (hasLegacyColumns)
+            {
+                // Rebuild ConnectionProfiles cleanly inside a transaction so orphaned NOT NULL legacy columns
+                // never block INSERT/UPDATE on upgraded databases.
+                var spLinkExpr = existingCols.Contains("SharePointLinkUrl") && existingCols.Contains("SharePointSiteUrl")
+                    ? "CASE WHEN SharePointLinkUrl IS NOT NULL AND SharePointLinkUrl <> '' THEN SharePointLinkUrl ELSE COALESCE(SharePointSiteUrl, '') END"
+                    : existingCols.Contains("SharePointLinkUrl")
+                        ? "COALESCE(SharePointLinkUrl, '')"
+                        : existingCols.Contains("SharePointSiteUrl")
+                            ? "COALESCE(SharePointSiteUrl, '')"
+                            : "''";
+
+                var resolvedExpr = existingCols.Contains("ResolvedWorkbookUrl") ? "COALESCE(ResolvedWorkbookUrl, '')" : "''";
+                var displayExpr = existingCols.Contains("WorkbookDisplayName") ? "COALESCE(WorkbookDisplayName, '')" : "''";
+                var minimizedExpr = existingCols.Contains("RunExcelMinimized") ? "COALESCE(RunExcelMinimized, 1)" : "1";
+                var keepOpenExpr = existingCols.Contains("KeepExcelSessionOpen") ? "COALESCE(KeepExcelSessionOpen, 1)" : "1";
+
+                using var tx = await conn.BeginTransactionAsync(ct);
+                try
+                {
+                    using (var rebuild = conn.CreateCommand())
+                    {
+                        rebuild.Transaction = tx;
+                        rebuild.CommandText = $"""
+                            CREATE TABLE "ConnectionProfiles_v2" (
+                                "Id" INTEGER NOT NULL CONSTRAINT "PK_ConnectionProfiles" PRIMARY KEY AUTOINCREMENT,
+                                "Name" TEXT NOT NULL DEFAULT 'Default Connection',
+                                "ProviderType" INTEGER NOT NULL DEFAULT 0,
+                                "IsActive" INTEGER NOT NULL DEFAULT 0,
+                                "LocalFilePath" TEXT NOT NULL DEFAULT '',
+                                "SharePointLinkUrl" TEXT NOT NULL DEFAULT '',
+                                "ResolvedWorkbookUrl" TEXT NOT NULL DEFAULT '',
+                                "WorkbookDisplayName" TEXT NOT NULL DEFAULT '',
+                                "RunExcelMinimized" INTEGER NOT NULL DEFAULT 1,
+                                "KeepExcelSessionOpen" INTEGER NOT NULL DEFAULT 1,
+                                "WorksheetName" TEXT NOT NULL DEFAULT 'SCADA',
+                                "DropdownWorksheetName" TEXT NOT NULL DEFAULT 'DropDown',
+                                "HeaderRow" INTEGER NOT NULL DEFAULT 2,
+                                "MaxColumn" TEXT NOT NULL DEFAULT 'M',
+                                "SqlServer" TEXT NOT NULL DEFAULT '',
+                                "SqlDatabase" TEXT NOT NULL DEFAULT 'PimsNcr',
+                                "SqlAuthMode" INTEGER NOT NULL DEFAULT 0,
+                                "SqlUsername" TEXT NOT NULL DEFAULT '',
+                                "SqlPassword" TEXT NOT NULL DEFAULT '',
+                                "SqlTrustServerCertificate" INTEGER NOT NULL DEFAULT 0,
+                                "LastSyncedUtc" TEXT NULL
+                            );
+
+                            INSERT INTO "ConnectionProfiles_v2" (
+                                "Id", "Name", "ProviderType", "IsActive", "LocalFilePath",
+                                "SharePointLinkUrl", "ResolvedWorkbookUrl", "WorkbookDisplayName",
+                                "RunExcelMinimized", "KeepExcelSessionOpen",
+                                "WorksheetName", "DropdownWorksheetName", "HeaderRow", "MaxColumn",
+                                "SqlServer", "SqlDatabase", "SqlAuthMode", "SqlUsername", "SqlPassword",
+                                "SqlTrustServerCertificate", "LastSyncedUtc"
+                            )
+                            SELECT
+                                "Id",
+                                COALESCE("Name", 'Default Connection'),
+                                COALESCE("ProviderType", 0),
+                                COALESCE("IsActive", 0),
+                                COALESCE("LocalFilePath", ''),
+                                {spLinkExpr},
+                                {resolvedExpr},
+                                {displayExpr},
+                                {minimizedExpr},
+                                {keepOpenExpr},
+                                COALESCE("WorksheetName", 'SCADA'),
+                                COALESCE("DropdownWorksheetName", 'DropDown'),
+                                COALESCE("HeaderRow", 2),
+                                COALESCE("MaxColumn", 'M'),
+                                COALESCE("SqlServer", ''),
+                                COALESCE("SqlDatabase", 'PimsNcr'),
+                                COALESCE("SqlAuthMode", 0),
+                                COALESCE("SqlUsername", ''),
+                                COALESCE("SqlPassword", ''),
+                                COALESCE("SqlTrustServerCertificate", 0),
+                                "LastSyncedUtc"
+                            FROM "ConnectionProfiles";
+
+                            DROP TABLE "ConnectionProfiles";
+                            ALTER TABLE "ConnectionProfiles_v2" RENAME TO "ConnectionProfiles";
+                            CREATE INDEX IF NOT EXISTS "IX_ConnectionProfiles_Name" ON "ConnectionProfiles" ("Name");
+                            """;
+                        await rebuild.ExecuteNonQueryAsync(ct);
+                    }
+
+                    await tx.CommitAsync(ct);
+                }
+                catch
+                {
+                    await tx.RollbackAsync(ct);
+                    throw;
+                }
+
+                return;
+            }
+
             var neededColumns = new (string Name, string Definition)[]
             {
                 ("SharePointLinkUrl", "TEXT NOT NULL DEFAULT ''"),
@@ -159,19 +271,6 @@ public sealed class NcrCacheDbContext : DbContext
                     alter.CommandText = $"ALTER TABLE ConnectionProfiles ADD COLUMN {name} {def};";
                     await alter.ExecuteNonQueryAsync(ct);
                 }
-            }
-
-            // Migrate any pre-Stage-2 SharePointSiteUrl into SharePointLinkUrl if blank
-            if (existingCols.Contains("SharePointSiteUrl"))
-            {
-                using var migrate = conn.CreateCommand();
-                migrate.CommandText = """
-                    UPDATE ConnectionProfiles
-                    SET SharePointLinkUrl = SharePointSiteUrl
-                    WHERE (SharePointLinkUrl IS NULL OR SharePointLinkUrl = '')
-                      AND SharePointSiteUrl IS NOT NULL AND SharePointSiteUrl <> '';
-                    """;
-                await migrate.ExecuteNonQueryAsync(ct);
             }
         }
         finally

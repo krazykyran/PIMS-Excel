@@ -47,3 +47,96 @@ public sealed class ConnectionTestResult
     public int DetectedRowCount { get; set; }
     public int DetectedLookupCount { get; set; }
 }
+
+public enum CacheDiffKind
+{
+    LocalAdded = 0,
+    LocalModified = 1,
+    RemoteAdded = 2,
+    RemoteModified = 3,
+    Conflict = 4
+}
+
+public sealed record FieldDiffEntry(
+    string FieldName,
+    string LocalValue,
+    string RemoteValue,
+    bool IsChanged);
+
+public sealed class CacheDiffItem
+{
+    public string ItemNo { get; set; } = string.Empty;
+    public CacheDiffKind Kind { get; set; }
+    public string Section { get; set; } = string.Empty;
+    public NcrItem? LocalItem { get; set; }
+    public NcrItem? RemoteItem { get; set; }
+    public IReadOnlyList<FieldDiffEntry> FieldDiffs { get; set; } = [];
+
+    public int ChangedFieldCount => FieldDiffs.Count(f => f.IsChanged);
+
+    public string DirectionLabel => Kind switch
+    {
+        CacheDiffKind.LocalAdded => "Push (New)",
+        CacheDiffKind.LocalModified => "Push (Edited)",
+        CacheDiffKind.RemoteAdded => "Pull (New)",
+        CacheDiffKind.RemoteModified => "Pull (Updated)",
+        CacheDiffKind.Conflict => "Conflict",
+        _ => Kind.ToString()
+    };
+
+    public string DirectionGlyph => Kind switch
+    {
+        CacheDiffKind.LocalAdded or CacheDiffKind.LocalModified => "\uE898", // Upload
+        CacheDiffKind.RemoteAdded or CacheDiffKind.RemoteModified => "\uE896", // Download
+        CacheDiffKind.Conflict => "\uE7BA", // Warning
+        _ => "\uE895"
+    };
+
+    public string ChangedFieldsSummary
+    {
+        get
+        {
+            if (Kind == CacheDiffKind.LocalAdded)
+            {
+                return "New item created in local cache (not yet on remote)";
+            }
+
+            if (Kind == CacheDiffKind.RemoteAdded)
+            {
+                return "New item on remote source (not yet in local cache)";
+            }
+
+            var changed = FieldDiffs.Where(f => f.IsChanged).Select(f => f.FieldName).ToList();
+            if (changed.Count == 0)
+            {
+                return "Pending local sync";
+            }
+
+            var preview = string.Join(", ", changed.Take(4));
+            var suffix = changed.Count > 4 ? $" +{changed.Count - 4} more" : string.Empty;
+            return $"{changed.Count} field{(changed.Count == 1 ? string.Empty : "s")}: {preview}{suffix}";
+        }
+    }
+
+    public bool NeedsPush => Kind is CacheDiffKind.LocalAdded or CacheDiffKind.LocalModified;
+    public bool NeedsPull => Kind is CacheDiffKind.RemoteAdded or CacheDiffKind.RemoteModified;
+    public bool IsConflict => Kind == CacheDiffKind.Conflict;
+    public bool CanPush => LocalItem is not null && (NeedsPush || IsConflict);
+    public bool CanPull => RemoteItem is not null && (NeedsPull || IsConflict);
+    public bool CanDiscardLocal => LocalItem is not null && (LocalItem.IsDirty || LocalItem.IsNew);
+}
+
+public sealed class CacheDiffReport
+{
+    public IReadOnlyList<CacheDiffItem> Items { get; set; } = [];
+    public int TotalLocalCount { get; set; }
+    public int TotalRemoteCount { get; set; }
+    public int PushCount { get; set; }
+    public int PullCount { get; set; }
+    public int ConflictCount { get; set; }
+    public int InSyncCount { get; set; }
+    public bool RemoteCompared { get; set; }
+    public string ProfileName { get; set; } = string.Empty;
+    public string? WarningMessage { get; set; }
+    public DateTime ComparedAtUtc { get; set; } = DateTime.UtcNow;
+}

@@ -50,6 +50,7 @@ public sealed partial class AppStateService : ObservableObject
     public NcrFilterCriteria? PendingRegisterFilter { get; set; }
 
     public event EventHandler<NcrFilterCriteria>? NavigateToRegisterRequested;
+    public event EventHandler? NavigateToCacheRequested;
     public event EventHandler? DataChanged;
     public event EventHandler<string>? ThemeChangeRequested;
 
@@ -97,6 +98,8 @@ public sealed partial class AppStateService : ObservableObject
         PendingRegisterFilter = filter;
         NavigateToRegisterRequested?.Invoke(this, filter);
     }
+
+    public void RequestNavigateToCache() => NavigateToCacheRequested?.Invoke(this, EventArgs.Empty);
 
     public void NotifyDataChanged() => DataChanged?.Invoke(this, EventArgs.Empty);
 

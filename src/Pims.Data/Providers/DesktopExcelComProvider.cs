@@ -141,20 +141,66 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
 
         await _sta.InvokeAsync(() =>
         {
-            List<ManagedExcelSession> sessions;
-            lock (_managedSessions)
-            {
-                sessions = [.. _managedSessions.Values];
-                _managedSessions.Clear();
-            }
-
-            foreach (var session in sessions)
-            {
-                CloseManagedSessionCore(session);
-            }
-
+            CloseAllManagedSessionsCore(forceQuitWithoutSave: false);
             return true;
         }, ct);
+    }
+
+    public void ShutdownBestEffort(TimeSpan timeout)
+    {
+        if (!OperatingSystem.IsWindows() || _disposed)
+        {
+            return;
+        }
+
+        // Snapshot PIDs first so we can force-kill only PIMS-managed Excel processes if COM hangs.
+        int[] managedPids;
+        lock (_managedSessions)
+        {
+            managedPids = _managedSessions.Values
+                .Select(s => s.ProcessId)
+                .Where(pid => pid > 0)
+                .Distinct()
+                .ToArray();
+        }
+
+        if (managedPids.Length == 0 && !HasManagedSessions)
+        {
+            try { _sta.Dispose(); } catch { }
+            _disposed = true;
+            return;
+        }
+
+        try
+        {
+            // Skip Workbook.Save on exit — SharePoint AutoSave Save/Quit is a common hang point.
+            // Close(false) + Quit, and never ReleaseComObject during shutdown (also hangs after Quit).
+            var closeTask = _sta.InvokeAsync(() =>
+            {
+                CloseAllManagedSessionsCore(forceQuitWithoutSave: true);
+                return true;
+            });
+
+            if (!closeTask.Wait(timeout))
+            {
+                ForceKillExcelProcesses(managedPids);
+            }
+            else
+            {
+                // COM returned, but Excel.exe sometimes stays alive after Quit on SharePoint files.
+                Thread.Sleep(250);
+                ForceKillExcelProcesses(managedPids, onlyIfStillRunning: true);
+            }
+        }
+        catch
+        {
+            ForceKillExcelProcesses(managedPids);
+        }
+        finally
+        {
+            _disposed = true;
+            try { _sta.Dispose(); } catch { }
+        }
     }
 
     public async Task<ConnectionTestResult> TestConnectionAsync(ConnectionProfile profile, CancellationToken ct = default)
@@ -547,17 +593,7 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
             return;
         }
 
-        try
-        {
-            CloseManagedSessionsAsync().GetAwaiter().GetResult();
-        }
-        catch
-        {
-            // Ignore shutdown errors
-        }
-
-        _disposed = true;
-        _sta.Dispose();
+        ShutdownBestEffort(TimeSpan.FromSeconds(3));
     }
 
     // =========================================================================
@@ -679,8 +715,9 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
             }
 
             var hwnd = TryGetHwnd(app);
+            var processId = TryGetProcessId(hwnd);
             var sessionKey = SharePointWorkbookMatcher.NormalizeLocation(fullName);
-            var session = new ManagedExcelSession(sessionKey, app, workbook, name, fullName, hwnd);
+            var session = new ManagedExcelSession(sessionKey, app, workbook, name, fullName, hwnd, processId);
 
             lock (_managedSessions)
             {
@@ -790,7 +827,7 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
                     ManagedExcelSession? session = null;
                     if (isNewExcelInstance)
                     {
-                        session = new ManagedExcelSession(norm, app, wb, name, fullName, hwnd);
+                        session = new ManagedExcelSession(norm, app, wb, name, fullName, hwnd, TryGetProcessId(hwnd));
                         lock (_managedSessions)
                         {
                             _managedSessions[norm] = session;
@@ -817,7 +854,7 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
                 _managedSessions.Remove(handle.ManagedSession.Key);
             }
 
-            CloseManagedSessionCore(handle.ManagedSession);
+            CloseManagedSessionCore(handle.ManagedSession, forceQuitWithoutSave: false);
         }
     }
 
@@ -895,26 +932,58 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
         }
     }
 
-    private static void CloseManagedSessionCore(ManagedExcelSession session)
+    private void CloseAllManagedSessionsCore(bool forceQuitWithoutSave)
+    {
+        List<ManagedExcelSession> sessions;
+        lock (_managedSessions)
+        {
+            sessions = [.. _managedSessions.Values];
+            _managedSessions.Clear();
+        }
+
+        foreach (var session in sessions)
+        {
+            CloseManagedSessionCore(session, forceQuitWithoutSave);
+        }
+    }
+
+    private static void CloseManagedSessionCore(ManagedExcelSession session, bool forceQuitWithoutSave = false)
     {
         try
         {
             try
             {
-                var saved = SafeGetBool(() => (bool)session.Workbook.Saved);
-                var readOnly = SafeGetBool(() => (bool)session.Workbook.ReadOnly);
-                if (!saved && !readOnly)
+                WithComRetry(() =>
                 {
-                    session.Workbook.Save();
-                }
+                    session.App.DisplayAlerts = false;
+                    try { session.App.EnableEvents = false; } catch { /* older Excel */ }
+                });
             }
             catch
             {
-                // Ignore save errors during shutdown
+                // Ignore
+            }
+
+            if (!forceQuitWithoutSave)
+            {
+                try
+                {
+                    var saved = SafeGetBool(() => (bool)session.Workbook.Saved);
+                    var readOnly = SafeGetBool(() => (bool)session.Workbook.ReadOnly);
+                    if (!saved && !readOnly)
+                    {
+                        session.Workbook.Save();
+                    }
+                }
+                catch
+                {
+                    // Ignore save errors during shutdown
+                }
             }
 
             try
             {
+                // false = don't save again (critical for SharePoint AutoSave hang avoidance on exit)
                 session.Workbook.Close(false);
             }
             catch
@@ -933,8 +1002,44 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
         }
         finally
         {
-            ReleaseCom(session.Workbook);
-            ReleaseCom(session.App);
+            // Releasing COM after Quit frequently hangs the calling thread on cloud workbooks.
+            // Skip ReleaseComObject during forced app-exit cleanup; allow GC to reclaim later.
+            if (!forceQuitWithoutSave)
+            {
+                ReleaseCom(session.Workbook);
+                ReleaseCom(session.App);
+            }
+        }
+    }
+
+    private static void ForceKillExcelProcesses(IReadOnlyList<int> processIds, bool onlyIfStillRunning = false)
+    {
+        foreach (var pid in processIds.Distinct())
+        {
+            if (pid <= 0)
+            {
+                continue;
+            }
+
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                if (!string.Equals(process.ProcessName, "EXCEL", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (onlyIfStillRunning && process.HasExited)
+                {
+                    continue;
+                }
+
+                process.Kill(entireProcessTree: true);
+            }
+            catch
+            {
+                // Process already gone or access denied
+            }
         }
     }
 
@@ -1185,6 +1290,24 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
         }
     }
 
+    private static int TryGetProcessId(int hwnd)
+    {
+        if (hwnd == 0)
+        {
+            return 0;
+        }
+
+        try
+        {
+            _ = GetWindowThreadProcessId((nint)hwnd, out var processId);
+            return processId;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
     private static string SafeGetString(Func<string> getter)
     {
         try
@@ -1301,6 +1424,9 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ShowWindow(nint hWnd, int nCmdShow);
 
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint hWnd, out int lpdwProcessId);
+
     // =========================================================================
     // Helper Types (Managed Session + Dedicated STA Worker Thread)
     // =========================================================================
@@ -1311,7 +1437,8 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
         dynamic Workbook,
         string WorkbookName,
         string WorkbookFullName,
-        int Hwnd);
+        int Hwnd,
+        int ProcessId);
 
     private sealed record WorkbookHandle(
         dynamic App,
@@ -1387,7 +1514,8 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
             _queue.CompleteAdding();
             if (Thread.CurrentThread != _thread)
             {
-                _thread.Join(TimeSpan.FromSeconds(3));
+                // Keep this short — a stuck Excel COM call must not delay app exit.
+                _thread.Join(TimeSpan.FromSeconds(1));
             }
 
             _queue.Dispose();

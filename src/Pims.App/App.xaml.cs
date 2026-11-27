@@ -36,6 +36,7 @@ public partial class App : Application
         services.AddSingleton<MainViewModel>();
         services.AddTransient<DashboardViewModel>();
         services.AddTransient<RegisterViewModel>();
+        services.AddTransient<CacheViewModel>();
         services.AddTransient<ConnectionsViewModel>();
         services.AddTransient<SettingsViewModel>();
 

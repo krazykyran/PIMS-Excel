@@ -209,49 +209,95 @@ public sealed partial class SettingsViewModel : ObservableObject
         var t = new WizardTemplate
         {
             Name = "New Quick Template",
+            Description = string.Empty,
             TargetField = WizardTargetField.ChangesMade,
             InsertMode = WizardInsertMode.Append,
             TemplateText = "{Date} {Initials}: [Enter update here]",
-            DisplayOrder = WizardTemplates.Count + 1
+            DisplayOrder = WizardTemplates.Count + 1,
+            IsBuiltIn = false
         };
         WizardTemplates.Add(t);
         SelectedTemplate = t;
+        _state.ShowStatus("Draft template created — edit the fields on the right, then click Save Template.");
     }
 
     [RelayCommand]
     public async Task SaveSelectedTemplateAsync()
     {
-        if (string.IsNullOrWhiteSpace(EditTemplateName)) return;
-
-        var template = new WizardTemplate
+        try
         {
-            Id = SelectedTemplate?.Id ?? 0,
-            Name = EditTemplateName.Trim(),
-            Description = EditTemplateDescription.Trim(),
-            TargetField = EditTemplateTarget,
-            InsertMode = EditTemplateInsertMode,
-            TemplateText = EditTemplateText,
-            AutoSetWitnessedStatus = string.IsNullOrWhiteSpace(EditTemplateAutoStatus) ? null : EditTemplateAutoStatus.Trim(),
-            AutoSetCompletedDateToday = EditTemplateAutoDate,
-            DisplayOrder = SelectedTemplate?.DisplayOrder ?? WizardTemplates.Count + 1,
-            IsBuiltIn = SelectedTemplate?.IsBuiltIn ?? false
-        };
+            if (string.IsNullOrWhiteSpace(EditTemplateName))
+            {
+                _state.ShowStatus("Enter a Button Label before saving the wizard template.", isError: true);
+                return;
+            }
 
-        await _cache.SaveWizardTemplateAsync(template);
-        await LoadTemplatesAsync();
-        _state.NotifyDataChanged();
-        _state.ShowStatus($"Saved wizard template '{template.Name}'.");
+            // Blank template text is intentional for Replace mode (clears the target cell).
+            // Append/Prepend still require content so the button does something useful.
+            if (EditTemplateInsertMode is not WizardInsertMode.Replace &&
+                string.IsNullOrWhiteSpace(EditTemplateText))
+            {
+                _state.ShowStatus("Enter Prompt Template Text before saving (or choose Replace to allow a blank/clear template).", isError: true);
+                return;
+            }
+
+            var template = new WizardTemplate
+            {
+                Id = SelectedTemplate?.Id ?? 0,
+                Name = EditTemplateName.Trim(),
+                Description = EditTemplateDescription?.Trim() ?? string.Empty,
+                TargetField = EditTemplateTarget,
+                InsertMode = EditTemplateInsertMode,
+                TemplateText = EditTemplateText ?? string.Empty,
+                AutoSetWitnessedStatus = string.IsNullOrWhiteSpace(EditTemplateAutoStatus) ? null : EditTemplateAutoStatus.Trim(),
+                AutoSetCompletedDateToday = EditTemplateAutoDate,
+                DisplayOrder = SelectedTemplate?.DisplayOrder > 0
+                    ? SelectedTemplate.DisplayOrder
+                    : WizardTemplates.Count(x => x.Id != 0) + 1,
+                IsBuiltIn = SelectedTemplate?.IsBuiltIn ?? false
+            };
+
+            await _cache.SaveWizardTemplateAsync(template);
+            await LoadTemplatesAsync(preferId: template.Id);
+            _state.NotifyDataChanged();
+            _state.ShowStatus($"Saved wizard template '{template.Name}'.");
+        }
+        catch (Exception ex)
+        {
+            _state.ShowStatus($"Failed to save wizard template: {ex.Message}", isError: true);
+        }
     }
 
     [RelayCommand]
     public async Task DeleteSelectedTemplateAsync()
     {
-        if (SelectedTemplate is null || SelectedTemplate.Id == 0) return;
-        var name = SelectedTemplate.Name;
-        await _cache.DeleteWizardTemplateAsync(SelectedTemplate.Id);
-        await LoadTemplatesAsync();
-        _state.NotifyDataChanged();
-        _state.ShowStatus($"Deleted wizard template '{name}'.");
+        if (SelectedTemplate is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var name = SelectedTemplate.Name;
+
+            // Unsaved draft: just remove from the in-memory list
+            if (SelectedTemplate.Id == 0)
+            {
+                WizardTemplates.Remove(SelectedTemplate);
+                SelectedTemplate = WizardTemplates.FirstOrDefault();
+                _state.ShowStatus($"Removed draft template '{name}'.");
+                return;
+            }
+
+            await _cache.DeleteWizardTemplateAsync(SelectedTemplate.Id);
+            await LoadTemplatesAsync();
+            _state.NotifyDataChanged();
+            _state.ShowStatus($"Deleted wizard template '{name}'.");
+        }
+        catch (Exception ex)
+        {
+            _state.ShowStatus($"Failed to delete wizard template: {ex.Message}", isError: true);
+        }
     }
 
     private async Task LoadLookupFieldAsync(LookupField field)
@@ -274,9 +320,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    private async Task LoadTemplatesAsync()
+    private async Task LoadTemplatesAsync(int? preferId = null)
     {
-        var selectedId = SelectedTemplate?.Id;
+        var selectedId = preferId ?? SelectedTemplate?.Id;
         var templates = await _cache.GetWizardTemplatesAsync();
         WizardTemplates.Clear();
         foreach (var t in templates)
@@ -284,6 +330,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             WizardTemplates.Add(t);
         }
 
-        SelectedTemplate = WizardTemplates.FirstOrDefault(t => t.Id == selectedId) ?? WizardTemplates.FirstOrDefault();
+        SelectedTemplate = (selectedId is > 0
+                ? WizardTemplates.FirstOrDefault(t => t.Id == selectedId.Value)
+                : null)
+            ?? WizardTemplates.FirstOrDefault();
     }
 }

@@ -3,6 +3,33 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converters="using:Pims.App.Converters">
 
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="PageCanvasBrush" Color="#EEF2F7" />
+            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="CardStrongBorderBrush" Color="#CBD5E1" />
+            <SolidColorBrush x:Key="ToolbarSurfaceBrush" Color="#E3EAF3" />
+            <SolidColorBrush x:Key="SubtlePanelSurfaceBrush" Color="#F4F7FB" />
+            <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#E2E8F0" />
+            <SolidColorBrush x:Key="SecondaryBtnHoverBrush" Color="#CBD5E1" />
+            <SolidColorBrush x:Key="SecondaryBtnPressedBrush" Color="#B6C3D4" />
+            <SolidColorBrush x:Key="SecondaryBtnBorderBrush" Color="#94A3B8" />
+            <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#0F172A" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="PageCanvasBrush" Color="#161920" />
+            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#22262F" />
+            <SolidColorBrush x:Key="CardStrongBorderBrush" Color="#3A4150" />
+            <SolidColorBrush x:Key="ToolbarSurfaceBrush" Color="#1D212A" />
+            <SolidColorBrush x:Key="SubtlePanelSurfaceBrush" Color="#282D38" />
+            <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#333A48" />
+            <SolidColorBrush x:Key="SecondaryBtnHoverBrush" Color="#40495A" />
+            <SolidColorBrush x:Key="SecondaryBtnPressedBrush" Color="#2A303C" />
+            <SolidColorBrush x:Key="SecondaryBtnBorderBrush" Color="#525C70" />
+            <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#F1F5F9" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
     <converters:BoolToVisibilityConverter x:Key="BoolToVis" />
     <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
     <converters:NullToVisibilityConverter x:Key="NullToVis" />
@@ -10,13 +37,24 @@
     <converters:PriorityToBrushConverter x:Key="PriorityBrush" />
     <converters:StatusToBrushConverter x:Key="StatusBrush" />
     <converters:ProviderTypeToLabelConverter x:Key="ProviderLabel" />
+    <converters:CacheDiffKindToBrushConverter x:Key="DiffKindBrush" />
+    <converters:ChangedToLocalDiffBrushConverter x:Key="LocalDiffBg" />
+    <converters:ChangedToRemoteDiffBrushConverter x:Key="RemoteDiffBg" />
 
     <Style x:Key="CardBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="Background" Value="{ThemeResource CardSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrongBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="14" />
+    </Style>
+
+    <Style x:Key="SubtlePanelStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SubtlePanelSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrongBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding" Value="12" />
+        <Setter Property="Padding" Value="10,8" />
     </Style>
 
     <Style x:Key="SectionHeaderTextStyle" TargetType="TextBlock">
@@ -47,6 +85,66 @@
     <Style x:Key="CompactButtonStyle" TargetType="Button">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="9,4" />
+        <Setter Property="Background" Value="{ThemeResource SecondaryBtnBgBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SecondaryBtnBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{ThemeResource SecondaryBtnFgBrush}" />
+    </Style>
+
+    <!-- High-Contrast Semantic Action Button Styles (solid fills so actions stay findable) -->
+    <Style x:Key="SecondaryActionButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource SecondaryBtnBgBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource SecondaryBtnFgBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SecondaryBtnBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="11,6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="PrimaryActionButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#0F6CBD" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderBrush" Value="#0B5394" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="PushActionButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#C8640A" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderBrush" Value="#9E4D07" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="PullActionButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#0F7B5F" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderBrush" Value="#0A5C46" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="DangerActionButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#C42B1C" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderBrush" Value="#9B1F14" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style x:Key="WizardChipButtonStyle" TargetType="Button">
@@ -54,5 +152,8 @@
         <Setter Property="FontSize" Value="11" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Margin" Value="0,0,4,4" />
+        <Setter Property="Background" Value="{ThemeResource SecondaryBtnBgBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SecondaryBtnBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
 </ResourceDictionary>

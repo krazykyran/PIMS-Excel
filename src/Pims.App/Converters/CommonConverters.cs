@@ -103,3 +103,49 @@ public sealed class ProviderTypeToLabelConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException();
 }
+
+public sealed class CacheDiffKindToBrushConverter : IValueConverter
+{
+    private static readonly SolidColorBrush PushBrush = new(Color.FromArgb(255, 200, 100, 10));     // #C8640A
+    private static readonly SolidColorBrush PullBrush = new(Color.FromArgb(255, 15, 123, 95));      // #0F7B5F
+    private static readonly SolidColorBrush ConflictBrush = new(Color.FromArgb(255, 196, 43, 28));  // #C42B1C
+    private static readonly SolidColorBrush NeutralBrush = new(Color.FromArgb(255, 100, 116, 139));
+
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is CacheDiffKind kind
+            ? kind switch
+            {
+                CacheDiffKind.LocalAdded or CacheDiffKind.LocalModified => PushBrush,
+                CacheDiffKind.RemoteAdded or CacheDiffKind.RemoteModified => PullBrush,
+                CacheDiffKind.Conflict => ConflictBrush,
+                _ => NeutralBrush
+            }
+            : NeutralBrush;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
+public sealed class ChangedToLocalDiffBrushConverter : IValueConverter
+{
+    private static readonly SolidColorBrush ChangedBrush = new(Color.FromArgb(52, 234, 150, 20));
+    private static readonly SolidColorBrush UnchangedBrush = new(Color.FromArgb(14, 100, 116, 139));
+
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is true ? ChangedBrush : UnchangedBrush;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
+public sealed class ChangedToRemoteDiffBrushConverter : IValueConverter
+{
+    private static readonly SolidColorBrush ChangedBrush = new(Color.FromArgb(46, 16, 155, 115));
+    private static readonly SolidColorBrush UnchangedBrush = new(Color.FromArgb(14, 100, 116, 139));
+
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is true ? ChangedBrush : UnchangedBrush;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}

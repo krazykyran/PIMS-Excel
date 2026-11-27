@@ -262,4 +262,165 @@ public sealed class SyncService : ISyncService
             };
         }
     }
+
+    public async Task<CacheDiffReport> CompareWithRemoteAsync(ConnectionProfile? profile, CancellationToken ct = default)
+    {
+        var localItems = await _cache.GetAllItemsAsync(ct);
+
+        if (profile is null)
+        {
+            return NcrCacheDiffCalculator.ComputeDiff(
+                localItems,
+                remoteItems: null,
+                profileName: "No active connection",
+                warningMessage: "No active connection profile configured. Showing local pending edits only.");
+        }
+
+        try
+        {
+            var provider = _providerFactory.GetProvider(profile.ProviderType);
+            var remoteItems = await provider.ReadAllItemsAsync(profile, ct);
+
+            return NcrCacheDiffCalculator.ComputeDiff(
+                localItems,
+                remoteItems,
+                profileName: profile.Name);
+        }
+        catch (Exception ex)
+        {
+            return NcrCacheDiffCalculator.ComputeDiff(
+                localItems,
+                remoteItems: null,
+                profileName: profile.Name,
+                warningMessage: $"Could not reach '{profile.Name}' ({ex.Message}). Showing local pending edits only.");
+        }
+    }
+
+    public async Task<SyncResult> PushItemAsync(ConnectionProfile profile, string itemNo, CancellationToken ct = default)
+    {
+        try
+        {
+            var local = await _cache.GetByItemNoAsync(itemNo, ct);
+            if (local is null)
+            {
+                return new SyncResult
+                {
+                    Succeeded = false,
+                    Message = $"Item '{itemNo}' was not found in the local cache."
+                };
+            }
+
+            var provider = _providerFactory.GetProvider(profile.ProviderType);
+            var updated = await provider.UpsertItemsAsync(profile, [local], ct);
+            await _cache.MarkItemsSyncedAsync(updated, ct);
+
+            profile.LastSyncedUtc = DateTime.UtcNow;
+            await _cache.SaveConnectionProfileAsync(profile, ct);
+
+            return new SyncResult
+            {
+                Succeeded = true,
+                PushedCount = updated.Count,
+                Message = $"Pushed '{itemNo}' to '{profile.Name}'."
+            };
+        }
+        catch (Exception ex)
+        {
+            return new SyncResult
+            {
+                Succeeded = false,
+                Message = $"Failed to push '{itemNo}': {ex.Message}"
+            };
+        }
+    }
+
+    public async Task<SyncResult> PullItemAsync(ConnectionProfile profile, NcrItem remoteItem, CancellationToken ct = default)
+    {
+        try
+        {
+            var clean = remoteItem.Clone();
+            clean.Signed = SignedInitialsParser.Normalize(clean.Signed);
+            clean.RemoteRowHash = NcrRowHasher.ComputeHash(clean);
+            clean.IsDirty = false;
+            clean.IsNew = false;
+            clean.LastSyncedUtc = DateTime.UtcNow;
+
+            await _cache.DiscardPendingChangesAsync(clean.ItemNo, ct);
+            await _cache.SaveItemLocallyAsync(clean, markDirty: false, ct);
+            await _cache.MarkItemsSyncedAsync([clean], ct);
+
+            profile.LastSyncedUtc = DateTime.UtcNow;
+            await _cache.SaveConnectionProfileAsync(profile, ct);
+
+            return new SyncResult
+            {
+                Succeeded = true,
+                PulledCount = 1,
+                Message = $"Pulled '{clean.ItemNo}' from '{profile.Name}' into local cache."
+            };
+        }
+        catch (Exception ex)
+        {
+            return new SyncResult
+            {
+                Succeeded = false,
+                Message = $"Failed to pull '{remoteItem.ItemNo}': {ex.Message}"
+            };
+        }
+    }
+
+    public async Task<SyncResult> DiscardLocalItemAsync(string itemNo, NcrItem? remoteSnapshot = null, CancellationToken ct = default)
+    {
+        try
+        {
+            var local = await _cache.GetByItemNoAsync(itemNo, ct);
+            if (local is null)
+            {
+                return new SyncResult
+                {
+                    Succeeded = true,
+                    Message = $"Item '{itemNo}' has no local changes."
+                };
+            }
+
+            if (local.IsNew || remoteSnapshot is null)
+            {
+                await _cache.DiscardPendingChangesAsync(itemNo, ct);
+                return new SyncResult
+                {
+                    Succeeded = true,
+                    Message = local.IsNew
+                        ? $"Discarded newly created local item '{itemNo}'."
+                        : $"Cleared pending local flag for '{itemNo}'."
+                };
+            }
+
+            // Revert local modified fields cleanly back to the remote snapshot
+            var restored = remoteSnapshot.Clone();
+            restored.Signed = SignedInitialsParser.Normalize(restored.Signed);
+            restored.RemoteRowHash = NcrRowHasher.ComputeHash(restored);
+            restored.IsDirty = false;
+            restored.IsNew = false;
+            restored.LastSyncedUtc = DateTime.UtcNow;
+
+            await _cache.DiscardPendingChangesAsync(itemNo, ct);
+            await _cache.SaveItemLocallyAsync(restored, markDirty: false, ct);
+            await _cache.MarkItemsSyncedAsync([restored], ct);
+
+            return new SyncResult
+            {
+                Succeeded = true,
+                PulledCount = 1,
+                Message = $"Reverted local edits on '{itemNo}' back to remote version."
+            };
+        }
+        catch (Exception ex)
+        {
+            return new SyncResult
+            {
+                Succeeded = false,
+                Message = $"Failed to discard local edit on '{itemNo}': {ex.Message}"
+            };
+        }
+    }
 }

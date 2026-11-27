@@ -5,7 +5,7 @@
     xmlns:models="using:Pims.Core.Models"
     xmlns:interfaces="using:Pims.Core.Interfaces">
 
-    <ScrollViewer Padding="24,16,24,24">
+    <ScrollViewer Padding="24,16,24,24" Background="{ThemeResource PageCanvasBrush}">
         <StackPanel Spacing="18">
             <StackPanel>
                 <TextBlock Text="Connections &amp; Offline Sync" FontSize="24" FontWeight="SemiBold" />
@@ -73,7 +73,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="250" />
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" Header="Profile Name" Text="{x:Bind ViewModel.EditName, Mode=TwoWay}" />
+                            <TextBox Grid.Column="0" Header="Profile Name" Text="{x:Bind ViewModel.EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <ComboBox
                                 Grid.Column="1"
                                 Header="Data Provider"
@@ -115,7 +115,7 @@
                                     Grid.Column="0"
                                     Header="SharePoint Workbook Link (Sharing Link or Direct Path from Excel)"
                                     PlaceholderText="https://org.sharepoint.com/:x:/s/... or https://org.sharepoint.com/sites/.../Software FAT NCR Items.xlsx"
-                                    Text="{x:Bind ViewModel.EditSharePointLinkUrl, Mode=TwoWay}" />
+                                    Text="{x:Bind ViewModel.EditSharePointLinkUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <Button
                                     Grid.Column="1"
                                     Content="Detect Open Excel"
@@ -257,18 +257,52 @@
                         </StackPanel>
 
                         <!-- Action Buttons -->
-                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-                            <Button Content="Save Profile" Command="{x:Bind ViewModel.SaveProfileCommand}" />
-                            <Button Content="Set Active" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.SetActiveProfileCommand}" />
-                            <Button Content="Test Connection" Command="{x:Bind ViewModel.TestConnectionCommand}" />
-                            <Button Content="Pull Latest" Command="{x:Bind ViewModel.PullNowCommand}" />
-                            <Button Content="Push Pending" Command="{x:Bind ViewModel.PushNowCommand}" />
-                            <Button
-                                Content="Migrate Cache to This Target"
-                                ToolTipService.ToolTip="Copy all cached NCR items and dropdown lookups into this target (e.g., Excel -> Cloud SQL) while keeping offline SQLite caching"
-                                Command="{x:Bind ViewModel.MigrateCacheToSelectedProfileCommand}" />
-                            <Button Content="Delete" Command="{x:Bind ViewModel.DeleteProfileCommand}" />
-                        </StackPanel>
+                        <Border Background="{ThemeResource ToolbarSurfaceBrush}" BorderBrush="{ThemeResource CardStrongBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,4,0,0">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Command="{x:Bind ViewModel.SaveProfileCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE74E;" FontSize="13" />
+                                        <TextBlock Text="Save Profile" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource PrimaryActionButtonStyle}" Command="{x:Bind ViewModel.SetActiveProfileCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE73E;" FontSize="13" />
+                                        <TextBlock Text="Set Active" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Command="{x:Bind ViewModel.TestConnectionCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE9D9;" FontSize="13" />
+                                        <TextBlock Text="Test" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource PullActionButtonStyle}" Command="{x:Bind ViewModel.PullNowCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE896;" FontSize="13" />
+                                        <TextBlock Text="Pull Latest" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource PushActionButtonStyle}" Command="{x:Bind ViewModel.PushNowCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE898;" FontSize="13" />
+                                        <TextBlock Text="Push Pending" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Command="{x:Bind ViewModel.MigrateCacheToSelectedProfileCommand}" ToolTipService.ToolTip="Copy all cached NCR items and dropdown lookups into this target while keeping offline SQLite caching">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE8AB;" FontSize="13" />
+                                        <TextBlock Text="Migrate" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource DangerActionButtonStyle}" Command="{x:Bind ViewModel.DeleteProfileCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE74D;" FontSize="13" />
+                                        <TextBlock Text="Delete" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
 
                         <TextBlock
                             Text="{x:Bind ViewModel.LastTestResultText, Mode=OneWay}"
@@ -280,41 +314,46 @@
                 </Border>
             </Grid>
 
-            <!-- Local SQLite Offline Cache & Pending Outbox -->
+            <!-- Compact cache summary (detailed diffs live on Cache & Diff page) -->
             <Border Style="{StaticResource CardBorderStyle}">
-                <StackPanel Spacing="10">
-                    <Grid>
-                        <StackPanel>
-                            <TextBlock Text="Local SQLite Offline Cache &amp; Pending Sync Outbox" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
-                            <TextBlock Text="{x:Bind ViewModel.CacheStatsText, Mode=OneWay}" FontSize="13" />
-                            <TextBlock Text="{x:Bind ViewModel.CacheFilePath, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                        <Button
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center"
-                            Content="Discard Pending Local Edits"
-                            Command="{x:Bind ViewModel.DiscardAllPendingCommand}" />
-                    </Grid>
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                    <ListView ItemsSource="{x:Bind ViewModel.PendingChanges, Mode=OneWay}" MaxHeight="220" SelectionMode="None">
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="models:PendingSyncChange">
-                                <Grid Padding="4,4" ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="120" />
-                                        <ColumnDefinition Width="90" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="150" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{x:Bind ItemNo}" FontWeight="SemiBold" />
-                                    <TextBlock Grid.Column="1" Text="{x:Bind ChangeType}" Foreground="#D8820E" FontWeight="SemiBold" />
-                                    <TextBlock Grid.Column="2" Text="{x:Bind Summary}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="3" Text="{x:Bind ChangedUtc}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                </StackPanel>
+                    <Border
+                        Grid.Column="0"
+                        Width="44"
+                        Height="44"
+                        CornerRadius="22"
+                        Background="#0F6CBD"
+                        VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE81C;" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="Local SQLite Offline Cache" FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock Text="{x:Bind ViewModel.CacheStatsText, Mode=OneWay}" FontSize="13" />
+                        <TextBlock Text="{x:Bind ViewModel.CacheFilePath, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryActionButtonStyle}" Command="{x:Bind ViewModel.OpenCacheDiffCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE8A5;" FontSize="13" />
+                                <TextBlock Text="Open Cache Diff" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource DangerActionButtonStyle}" Command="{x:Bind ViewModel.DiscardAllPendingCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE74D;" FontSize="13" />
+                                <TextBlock Text="Discard Pending" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
             </Border>
         </StackPanel>
     </ScrollViewer>

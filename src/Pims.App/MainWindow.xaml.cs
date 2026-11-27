@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
 
         _state.PropertyChanged += State_PropertyChanged;
         _state.NavigateToRegisterRequested += State_NavigateToRegisterRequested;
+        _state.NavigateToCacheRequested += State_NavigateToCacheRequested;
         _state.ThemeChangeRequested += State_ThemeChangeRequested;
         ViewModel.ConflictsDetected += HandleConflictsAsync;
         Closed += MainWindow_Closed;
@@ -39,17 +40,14 @@ public sealed partial class MainWindow : Window
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
-        if (_excelSessions is not null && _excelSessions.HasManagedSessions)
+        try
         {
-            try
-            {
-                // Save and close only PIMS-launched background Excel instances; never closes user-opened Excel windows
-                _excelSessions.CloseManagedSessionsAsync().GetAwaiter().GetResult();
-            }
-            catch
-            {
-                // Ignore shutdown cleanup errors
-            }
+            // Never block forever on Excel COM Quit/Save during app exit (SharePoint AutoSave can hang).
+            _excelSessions?.ShutdownBestEffort(TimeSpan.FromSeconds(4));
+        }
+        catch
+        {
+            // Ignore shutdown cleanup errors
         }
     }
 
@@ -64,6 +62,11 @@ public sealed partial class MainWindow : Window
     private void State_NavigateToRegisterRequested(object? sender, NcrFilterCriteria filter)
     {
         NavigateToTag("Register", filter);
+    }
+
+    private void State_NavigateToCacheRequested(object? sender, EventArgs e)
+    {
+        NavigateToTag("Cache");
     }
 
     private void State_ThemeChangeRequested(object? sender, string theme)
@@ -110,6 +113,7 @@ public sealed partial class MainWindow : Window
         {
             "Dashboard" => typeof(DashboardPage),
             "Register" => typeof(RegisterPage),
+            "Cache" => typeof(CachePage),
             "Connections" => typeof(ConnectionsPage),
             "Settings" => typeof(SettingsPage),
             _ => typeof(RegisterPage)

@@ -130,10 +130,12 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task LoadAsync()
+    public async Task LoadAsync() => await LoadInternalAsync(selectProfileId: null);
+
+    private async Task LoadInternalAsync(int? selectProfileId)
     {
         var profiles = await _cache.GetConnectionProfilesAsync();
-        var selectedId = SelectedProfile?.Id;
+        var targetId = selectProfileId ?? SelectedProfile?.Id;
 
         Profiles.Clear();
         foreach (var p in profiles)
@@ -141,7 +143,7 @@ public sealed partial class ConnectionsViewModel : ObservableObject
             Profiles.Add(p);
         }
 
-        SelectedProfile = Profiles.FirstOrDefault(p => p.Id == selectedId)
+        SelectedProfile = Profiles.FirstOrDefault(p => targetId.HasValue && targetId.Value > 0 && p.Id == targetId.Value)
             ?? Profiles.FirstOrDefault(p => p.IsActive)
             ?? Profiles.FirstOrDefault();
 
@@ -182,33 +184,65 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     [RelayCommand]
     public async Task SaveProfileAsync()
     {
-        var profile = BuildProfileFromEditor();
-        var saved = await _cache.SaveConnectionProfileAsync(profile);
-        await LoadAsync();
-        SelectedProfile = Profiles.FirstOrDefault(p => p.Id == saved.Id);
-        _state.ShowStatus($"Saved connection profile '{saved.Name}'.");
+        try
+        {
+            var profile = BuildProfileFromEditor();
+            var saved = await _cache.SaveConnectionProfileAsync(profile);
+            await LoadInternalAsync(saved.Id);
+            LastTestResultText = $"Saved profile '{saved.Name}'.";
+            _state.ShowStatus($"Saved connection profile '{saved.Name}'.");
+        }
+        catch (Exception ex)
+        {
+            LastTestResultText = $"Save failed: {ex.Message}";
+            _state.ShowStatus($"Failed to save profile: {ex.Message}", isError: true);
+        }
     }
 
     [RelayCommand]
     public async Task SetActiveProfileAsync()
     {
-        var profile = BuildProfileFromEditor();
-        profile.IsActive = true;
-        var saved = await _cache.SaveConnectionProfileAsync(profile);
-        await _cache.SetActiveConnectionProfileAsync(saved.Id);
-        await LoadAsync();
-        SelectedProfile = Profiles.FirstOrDefault(p => p.Id == saved.Id);
-        _state.ShowStatus($"Active connection set to '{saved.Name}'.");
+        try
+        {
+            var profile = BuildProfileFromEditor();
+            profile.IsActive = true;
+            var saved = await _cache.SaveConnectionProfileAsync(profile);
+            await _cache.SetActiveConnectionProfileAsync(saved.Id);
+            await LoadInternalAsync(saved.Id);
+            LastTestResultText = $"Active connection set to '{saved.Name}'.";
+            _state.ShowStatus($"Active connection set to '{saved.Name}'.");
+        }
+        catch (Exception ex)
+        {
+            LastTestResultText = $"Set Active failed: {ex.Message}";
+            _state.ShowStatus($"Failed to set active profile: {ex.Message}", isError: true);
+        }
     }
 
     [RelayCommand]
     public async Task DeleteProfileAsync()
     {
-        if (SelectedProfile is null || SelectedProfile.Id == 0) return;
-        var name = SelectedProfile.Name;
-        await _cache.DeleteConnectionProfileAsync(SelectedProfile.Id);
-        await LoadAsync();
-        _state.ShowStatus($"Deleted profile '{name}'.");
+        if (SelectedProfile is null) return;
+        try
+        {
+            var name = SelectedProfile.Name;
+            if (SelectedProfile.Id == 0)
+            {
+                Profiles.Remove(SelectedProfile);
+                SelectedProfile = Profiles.FirstOrDefault();
+            }
+            else
+            {
+                await _cache.DeleteConnectionProfileAsync(SelectedProfile.Id);
+                await LoadAsync();
+            }
+
+            _state.ShowStatus($"Deleted profile '{name}'.");
+        }
+        catch (Exception ex)
+        {
+            _state.ShowStatus($"Failed to delete profile: {ex.Message}", isError: true);
+        }
     }
 
     [RelayCommand]
@@ -240,6 +274,11 @@ public sealed partial class ConnectionsViewModel : ObservableObject
             LastTestResultText = result.Message;
             _state.ShowStatus(result.Message, isError: !result.Succeeded);
         }
+        catch (Exception ex)
+        {
+            LastTestResultText = $"Test connection failed: {ex.Message}";
+            _state.ShowStatus($"Test connection failed: {ex.Message}", isError: true);
+        }
         finally
         {
             _state.IsBusy = false;
@@ -249,16 +288,22 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     [RelayCommand]
     public async Task PullNowAsync()
     {
-        var profile = BuildProfileFromEditor();
-        profile = await _cache.SaveConnectionProfileAsync(profile);
-
         _state.IsBusy = true;
         try
         {
+            var profile = BuildProfileFromEditor();
+            profile = await _cache.SaveConnectionProfileAsync(profile);
             var result = await _syncService.PullAsync(profile);
             await LoadAsync();
+            SelectedProfile = Profiles.FirstOrDefault(p => p.Id == profile.Id);
             _state.NotifyDataChanged();
+            LastTestResultText = result.Message;
             _state.ShowStatus(result.Message, isError: !result.Succeeded);
+        }
+        catch (Exception ex)
+        {
+            LastTestResultText = $"Pull failed: {ex.Message}";
+            _state.ShowStatus($"Pull failed: {ex.Message}", isError: true);
         }
         finally
         {
@@ -269,16 +314,22 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     [RelayCommand]
     public async Task PushNowAsync()
     {
-        var profile = BuildProfileFromEditor();
-        profile = await _cache.SaveConnectionProfileAsync(profile);
-
         _state.IsBusy = true;
         try
         {
+            var profile = BuildProfileFromEditor();
+            profile = await _cache.SaveConnectionProfileAsync(profile);
             var result = await _syncService.PushAsync(profile);
             await LoadAsync();
+            SelectedProfile = Profiles.FirstOrDefault(p => p.Id == profile.Id);
             _state.NotifyDataChanged();
+            LastTestResultText = result.Message;
             _state.ShowStatus(result.Message, isError: !result.Succeeded);
+        }
+        catch (Exception ex)
+        {
+            LastTestResultText = $"Push failed: {ex.Message}";
+            _state.ShowStatus($"Push failed: {ex.Message}", isError: true);
         }
         finally
         {
@@ -289,16 +340,22 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     [RelayCommand]
     public async Task MigrateCacheToSelectedProfileAsync()
     {
-        var profile = BuildProfileFromEditor();
-        profile = await _cache.SaveConnectionProfileAsync(profile);
-
         _state.IsBusy = true;
         try
         {
+            var profile = BuildProfileFromEditor();
+            profile = await _cache.SaveConnectionProfileAsync(profile);
             var result = await _syncService.MigrateCacheToTargetAsync(profile);
             await LoadAsync();
+            SelectedProfile = Profiles.FirstOrDefault(p => p.Id == profile.Id);
             _state.NotifyDataChanged();
+            LastTestResultText = result.Message;
             _state.ShowStatus(result.Message, isError: !result.Succeeded);
+        }
+        catch (Exception ex)
+        {
+            LastTestResultText = $"Migration failed: {ex.Message}";
+            _state.ShowStatus($"Migration failed: {ex.Message}", isError: true);
         }
         finally
         {
@@ -417,6 +474,9 @@ public sealed partial class ConnectionsViewModel : ObservableObject
         EditWorkbookDisplayName = string.Empty;
         _state.ShowStatus("Cleared cached direct workbook URL. Next sync will resolve the saved SharePoint link again.");
     }
+
+    [RelayCommand]
+    public void OpenCacheDiff() => _state.RequestNavigateToCache();
 
     [RelayCommand]
     public async Task DiscardAllPendingAsync()

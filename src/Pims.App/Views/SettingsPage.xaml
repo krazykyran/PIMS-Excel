@@ -163,11 +163,19 @@
                         <StackPanel>
                             <TextBlock Text="Quick-Template Wizard Buttons" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
                             <TextBlock
-                                Text="Customize the prompt templates shown above NC / CR Details and Changes Made. Available tokens: {Date}, {Initials}, {Section}, {ItemNo}, {Type}, {Category}."
+                                Text="Customize the prompt templates shown above NC / CR Details and Changes Made. Available tokens: {}{Date}, {}{Initials}, {}{Section}, {}{ItemNo}, {}{Type}, {}{Category}."
                                 FontSize="12"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
-                        <Button HorizontalAlignment="Right" Content="+ New Template" Command="{x:Bind ViewModel.CreateNewTemplateCommand}" />
+                        <Button
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource PrimaryActionButtonStyle}"
+                            Command="{x:Bind ViewModel.CreateNewTemplateCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE710;" FontSize="12" />
+                                <TextBlock Text="New Template" />
+                            </StackPanel>
+                        </Button>
                     </Grid>
 
                     <Grid ColumnSpacing="16">
@@ -198,32 +206,43 @@
                                     <ColumnDefinition Width="160" />
                                     <ColumnDefinition Width="140" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox Grid.Column="0" Header="Button Label" Text="{x:Bind ViewModel.EditTemplateName, Mode=TwoWay}" />
+                                <TextBox Grid.Column="0" Header="Button Label" Text="{x:Bind ViewModel.EditTemplateName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <ComboBox Grid.Column="1" Header="Target Cell" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.TargetFields}" SelectedItem="{x:Bind ViewModel.EditTemplateTarget, Mode=TwoWay}" />
                                 <ComboBox Grid.Column="2" Header="Insert Mode" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.InsertModes}" SelectedItem="{x:Bind ViewModel.EditTemplateInsertMode, Mode=TwoWay}" />
                             </Grid>
 
-                            <TextBox Header="Tooltip / Description" Text="{x:Bind ViewModel.EditTemplateDescription, Mode=TwoWay}" />
+                            <TextBox Header="Tooltip / Description" Text="{x:Bind ViewModel.EditTemplateDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                             <TextBox
-                                Header="Prompt Template Text"
-                                Text="{x:Bind ViewModel.EditTemplateText, Mode=TwoWay}"
+                                Header="Prompt Template Text (leave blank with Replace to clear the cell)"
+                                Text="{x:Bind ViewModel.EditTemplateText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 AcceptsReturn="True"
                                 TextWrapping="Wrap"
-                                MinHeight="90" />
+                                MinHeight="90"
+                                PlaceholderText="Blank + Replace clears the target cell" />
 
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="220" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox Grid.Column="0" Header="Auto-set Witnessed Status (optional)" PlaceholderText="e.g., Ready or Witnessed" Text="{x:Bind ViewModel.EditTemplateAutoStatus, Mode=TwoWay}" />
+                                <TextBox Grid.Column="0" Header="Auto-set Witnessed Status (optional)" PlaceholderText="e.g., Ready or Witnessed" Text="{x:Bind ViewModel.EditTemplateAutoStatus, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <CheckBox Grid.Column="1" Content="Also set Completed Date to Today" IsChecked="{x:Bind ViewModel.EditTemplateAutoDate, Mode=TwoWay}" VerticalAlignment="Bottom" />
                             </Grid>
 
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="Save Template" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.SaveSelectedTemplateCommand}" />
-                                <Button Content="Delete Template" Command="{x:Bind ViewModel.DeleteSelectedTemplateCommand}" />
+                                <Button Style="{StaticResource PrimaryActionButtonStyle}" Command="{x:Bind ViewModel.SaveSelectedTemplateCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE74E;" FontSize="12" />
+                                        <TextBlock Text="Save Template" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource DangerActionButtonStyle}" Command="{x:Bind ViewModel.DeleteSelectedTemplateCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                                        <TextBlock Text="Delete Template" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
