@@ -26,6 +26,8 @@ public sealed partial class RegisterViewModel : ObservableObject
     private NcrItem? _originalSnapshot;
     private bool _suppressFilterReload;
     private bool _suppressEditorSideEffects;
+    private string? _sortColumn;
+    private NcrSortDirection _sortDirection = NcrSortDirection.None;
 
     public RegisterViewModel(
         ILocalCacheRepository cache,
@@ -75,6 +77,12 @@ public sealed partial class RegisterViewModel : ObservableObject
     [ObservableProperty] private bool _onlyDirtyFilter;
     [ObservableProperty] private string _resultSummary = "0 items";
     [ObservableProperty] private bool _isInspectorOpen = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRegisterListVisible))]
+    private bool _isFullEditorOpen;
+
+    public bool IsRegisterListVisible => !IsFullEditorOpen;
 
     // Selected row & editor fields
     [ObservableProperty] private NcrItem? _selectedItem;
@@ -173,41 +181,67 @@ public sealed partial class RegisterViewModel : ObservableObject
 
     public async Task ReloadLookupsAndTemplatesAsync()
     {
-        var allLookups = await _cache.GetLookupOptionsAsync();
-        var enabled = allLookups.Where(x => x.IsEnabled).ToList();
+        var prevCat = SelectedFilterCategory;
+        var prevType = SelectedFilterType;
+        var prevPri = SelectedFilterPriority;
+        var prevOwner = SelectedFilterOwner;
+        var prevStatus = SelectedFilterStatus;
+        var prevSec = SelectedFilterSection;
+        var prevEditSec = EditSection;
 
-        PopulateChoiceLists(EditorCategories, FilterCategories, enabled.Where(x => x.Field == LookupField.Category).Select(x => x.Value));
-        PopulateChoiceLists(EditorTypes, FilterTypes, enabled.Where(x => x.Field == LookupField.Type).Select(x => x.Value));
-        PopulateEditorOnly(EditorResponsibles, enabled.Where(x => x.Field == LookupField.Responsible).Select(x => x.Value));
-        PopulateChoiceLists(EditorPriorities, FilterPriorities, enabled.Where(x => x.Field == LookupField.Priority).Select(x => x.Value));
-        PopulateChoiceLists(EditorActionOwners, FilterOwners, enabled.Where(x => x.Field == LookupField.ToBeActionedBy).Select(x => x.Value));
-        PopulateChoiceLists(EditorStatuses, FilterStatuses, enabled.Where(x => x.Field == LookupField.WitnessedStatus).Select(x => x.Value));
-
-        var sections = await _cache.GetDistinctSectionsAsync();
-        PopulateChoiceLists(KnownSections, FilterSections, sections);
-
-        // Wizard templates
-        var templates = await _cache.GetWizardTemplatesAsync();
-        DetailsTemplates.Clear();
-        ChangesMadeTemplates.Clear();
-        foreach (var t in templates)
+        _suppressFilterReload = true;
+        _suppressEditorSideEffects = true;
+        try
         {
-            if (t.TargetField == WizardTargetField.Details) DetailsTemplates.Add(t);
-            else ChangesMadeTemplates.Add(t);
+            var allLookups = await _cache.GetLookupOptionsAsync();
+            var enabled = allLookups.Where(x => x.IsEnabled).ToList();
+
+            PopulateChoiceLists(EditorCategories, FilterCategories, enabled.Where(x => x.Field == LookupField.Category).Select(x => x.Value));
+            PopulateChoiceLists(EditorTypes, FilterTypes, enabled.Where(x => x.Field == LookupField.Type).Select(x => x.Value));
+            PopulateEditorOnly(EditorResponsibles, enabled.Where(x => x.Field == LookupField.Responsible).Select(x => x.Value));
+            PopulateChoiceLists(EditorPriorities, FilterPriorities, enabled.Where(x => x.Field == LookupField.Priority).Select(x => x.Value));
+            PopulateChoiceLists(EditorActionOwners, FilterOwners, enabled.Where(x => x.Field == LookupField.ToBeActionedBy).Select(x => x.Value));
+            PopulateChoiceLists(EditorStatuses, FilterStatuses, enabled.Where(x => x.Field == LookupField.WitnessedStatus).Select(x => x.Value));
+
+            var sections = await _cache.GetDistinctSectionsAsync();
+            PopulateChoiceLists(KnownSections, FilterSections, sections);
+
+            SelectedFilterCategory = FilterCategories.Contains(prevCat) ? prevCat : "(All)";
+            SelectedFilterType = FilterTypes.Contains(prevType) ? prevType : "(All)";
+            SelectedFilterPriority = FilterPriorities.Contains(prevPri) ? prevPri : "(All)";
+            SelectedFilterOwner = FilterOwners.Contains(prevOwner) ? prevOwner : "(All)";
+            SelectedFilterStatus = FilterStatuses.Contains(prevStatus) ? prevStatus : "(All)";
+            SelectedFilterSection = FilterSections.Contains(prevSec) ? prevSec : "(All)";
+            EditSection = prevEditSec;
+
+            // Wizard templates
+            var templates = await _cache.GetWizardTemplatesAsync();
+            DetailsTemplates.Clear();
+            ChangesMadeTemplates.Clear();
+            foreach (var t in templates)
+            {
+                if (t.TargetField == WizardTargetField.Details) DetailsTemplates.Add(t);
+                else ChangesMadeTemplates.Add(t);
+            }
+
+            // Signatory chips & presets
+            SignatoryChips.Clear();
+            foreach (var sig in enabled.Where(x => x.Field == LookupField.Signatory).Select(x => x.Value))
+            {
+                SignatoryChips.Add(new SignatoryChipViewModel { Initials = sig });
+            }
+            RefreshSignatoryChipsSelection();
+
+            SignatoryPresets.Clear();
+            foreach (var preset in await _cache.GetSignatoryPresetsAsync())
+            {
+                SignatoryPresets.Add(preset);
+            }
         }
-
-        // Signatory chips & presets
-        SignatoryChips.Clear();
-        foreach (var sig in enabled.Where(x => x.Field == LookupField.Signatory).Select(x => x.Value))
+        finally
         {
-            SignatoryChips.Add(new SignatoryChipViewModel { Initials = sig });
-        }
-        RefreshSignatoryChipsSelection();
-
-        SignatoryPresets.Clear();
-        foreach (var preset in await _cache.GetSignatoryPresetsAsync())
-        {
-            SignatoryPresets.Add(preset);
+            _suppressFilterReload = false;
+            _suppressEditorSideEffects = false;
         }
     }
 
@@ -231,15 +265,16 @@ public sealed partial class RegisterViewModel : ObservableObject
 
         var currentItemNo = SelectedItem?.ItemNo;
         var results = await _cache.SearchAndFilterAsync(criteria);
+        var sorted = NcrItemSorter.Sort(results, _sortColumn, _sortDirection);
 
         Items.Clear();
-        foreach (var item in results)
+        foreach (var item in sorted)
         {
             Items.Add(item);
         }
 
-        var openCount = results.Count(x => x.IsOpen);
-        ResultSummary = $"{results.Count} items ({openCount} open)";
+        var openCount = sorted.Count(x => x.IsOpen);
+        ResultSummary = $"{sorted.Count} items ({openCount} open)";
 
         if (!string.IsNullOrEmpty(currentItemNo))
         {
@@ -249,6 +284,26 @@ public sealed partial class RegisterViewModel : ObservableObject
         if (SelectedItem is null && Items.Count > 0)
         {
             SelectedItem = Items[0];
+        }
+    }
+
+    public void SetSort(string? columnKey, NcrSortDirection direction)
+    {
+        _sortColumn = direction == NcrSortDirection.None ? null : columnKey;
+        _sortDirection = direction;
+
+        var currentItemNo = SelectedItem?.ItemNo;
+        var sorted = NcrItemSorter.Sort(Items, _sortColumn, _sortDirection);
+
+        Items.Clear();
+        foreach (var item in sorted)
+        {
+            Items.Add(item);
+        }
+
+        if (!string.IsNullOrEmpty(currentItemNo))
+        {
+            SelectedItem = Items.FirstOrDefault(x => x.ItemNo == currentItemNo);
         }
     }
 
@@ -342,6 +397,7 @@ public sealed partial class RegisterViewModel : ObservableObject
         await ClearFiltersAsync();
         SelectedItem = Items.FirstOrDefault(x => x.ItemNo == saved.ItemNo) ?? saved;
         IsInspectorOpen = true;
+        IsFullEditorOpen = true;
         _state.ShowStatus($"Created new item {saved.ItemNo} in local cache (ready for edits & sync).");
     }
 
@@ -453,6 +509,43 @@ public sealed partial class RegisterViewModel : ObservableObject
     {
         LoadIntoEditor(_originalSnapshot);
         HasUnsavedEditorEdits = false;
+    }
+
+    [RelayCommand]
+    public void OpenFullEditor()
+    {
+        if (HasSelection)
+        {
+            IsFullEditorOpen = true;
+        }
+    }
+
+    [RelayCommand]
+    public void CloseFullEditor()
+    {
+        IsFullEditorOpen = false;
+    }
+
+    [RelayCommand]
+    public void SelectPreviousItem()
+    {
+        if (SelectedItem is null || Items.Count == 0) return;
+        var idx = Items.IndexOf(SelectedItem);
+        if (idx > 0)
+        {
+            SelectedItem = Items[idx - 1];
+        }
+    }
+
+    [RelayCommand]
+    public void SelectNextItem()
+    {
+        if (SelectedItem is null || Items.Count == 0) return;
+        var idx = Items.IndexOf(SelectedItem);
+        if (idx >= 0 && idx < Items.Count - 1)
+        {
+            SelectedItem = Items[idx + 1];
+        }
     }
 
     public string ExportFilteredCsv()

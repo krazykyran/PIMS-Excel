@@ -362,7 +362,6 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
             .AsNoTracking()
             .Where(x => x.Section != "")
             .Select(x => x.Section)
-            .Distinct()
             .ToListAsync(ct);
 
         var fromLookups = await db.LookupOptions
@@ -372,7 +371,10 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
             .ToListAsync(ct);
 
         return fromItems
-            .Union(fromLookups, StringComparer.OrdinalIgnoreCase)
+            .Concat(fromLookups)
+            .Select(x => x.Trim())
+            .Where(x => !string.IsNullOrEmpty(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

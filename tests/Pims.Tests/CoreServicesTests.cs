@@ -111,4 +111,35 @@ public sealed class CoreServicesTests
         Assert.Equal(5, stats.BurnDownSeries[^1].CumulativeRaised);
         Assert.Equal(2, stats.BurnDownSeries[^1].CumulativeClosed);
     }
+
+    [Fact]
+    public void NcrItemSorter_SupportsAscDescNone_AndNaturalItemNoAndPriorityOrder()
+    {
+        var items = new List<NcrItem>
+        {
+            new() { ItemNo = "SFAT-NCR-100", Priority = "Low", ExcelRowNumber = 3, CompletedDate = null },
+            new() { ItemNo = "SFAT-NCR-99", Priority = "High", ExcelRowNumber = 4, CompletedDate = new DateOnly(2026, 10, 15) },
+            new() { ItemNo = "SFAT-NCR-101", Priority = "Medium", ExcelRowNumber = 5, CompletedDate = new DateOnly(2026, 10, 10) }
+        };
+
+        // Natural numeric ItemNo ascending: 99, 100, 101
+        var byItemAsc = NcrItemSorter.Sort(items, "ItemNo", NcrSortDirection.Ascending);
+        Assert.Equal(["SFAT-NCR-99", "SFAT-NCR-100", "SFAT-NCR-101"], byItemAsc.Select(x => x.ItemNo));
+
+        // Priority ascending (High -> Medium -> Low)
+        var byPriAsc = NcrItemSorter.Sort(items, "Priority", NcrSortDirection.Ascending);
+        Assert.Equal(["High", "Medium", "Low"], byPriAsc.Select(x => x.Priority));
+
+        // Priority descending (Low -> Medium -> High)
+        var byPriDesc = NcrItemSorter.Sort(items, "Priority", NcrSortDirection.Descending);
+        Assert.Equal(["Low", "Medium", "High"], byPriDesc.Select(x => x.Priority));
+
+        // CompletedDate ascending keeps null at bottom
+        var byCompletedAsc = NcrItemSorter.Sort(items, "CompletedDate", NcrSortDirection.Ascending);
+        Assert.Equal(["SFAT-NCR-101", "SFAT-NCR-99", "SFAT-NCR-100"], byCompletedAsc.Select(x => x.ItemNo));
+
+        // None restores default Excel row order (3, 4, 5)
+        var restored = NcrItemSorter.Sort(byPriDesc, "Priority", NcrSortDirection.None);
+        Assert.Equal(["SFAT-NCR-100", "SFAT-NCR-99", "SFAT-NCR-101"], restored.Select(x => x.ItemNo));
+    }
 }

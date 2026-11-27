@@ -1,10 +1,13 @@
+using CommunityToolkit.WinUI.UI.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using Pims.App.Services;
 using Pims.App.ViewModels;
 using Pims.Core.Models;
+using Pims.Core.Services;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
 
@@ -15,6 +18,11 @@ public sealed partial class RegisterPage : Page
     public RegisterViewModel ViewModel { get; }
     private readonly AppStateService _state;
     private CancellationTokenSource? _searchDebounceCts;
+
+    // Horizontal drag-resize state for the bottom quick-edit pane
+    private bool _isDraggingSplitter;
+    private double _dragStartY;
+    private double _dragStartHeight;
 
     public RegisterPage()
     {
@@ -84,17 +92,71 @@ public sealed partial class RegisterPage : Page
         }
     }
 
-    private void SectionSuggestBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    private void NcrDataGrid_Sorting(object sender, DataGridColumnEventArgs e)
     {
-        if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
+        var columnKey = e.Column.Tag as string;
+        if (string.IsNullOrWhiteSpace(columnKey))
         {
-            var term = sender.Text?.Trim() ?? string.Empty;
-            sender.ItemsSource = string.IsNullOrEmpty(term)
-                ? ViewModel.KnownSections.ToList()
-                : ViewModel.KnownSections
-                    .Where(s => s.Contains(term, StringComparison.OrdinalIgnoreCase))
-                    .ToList();
+            return;
         }
+
+        // Cycle 3 states: None -> Ascending -> Descending -> None
+        DataGridSortDirection? nextVisualDirection = e.Column.SortDirection switch
+        {
+            null => DataGridSortDirection.Ascending,
+            DataGridSortDirection.Ascending => DataGridSortDirection.Descending,
+            _ => null
+        };
+
+        foreach (var col in NcrDataGrid.Columns)
+        {
+            col.SortDirection = ReferenceEquals(col, e.Column) ? nextVisualDirection : null;
+        }
+
+        var sortDirection = nextVisualDirection switch
+        {
+            DataGridSortDirection.Ascending => NcrSortDirection.Ascending,
+            DataGridSortDirection.Descending => NcrSortDirection.Descending,
+            _ => NcrSortDirection.None
+        };
+
+        ViewModel.SetSort(columnKey, sortDirection);
+    }
+
+    private void NcrDataGrid_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (ViewModel.HasSelection)
+        {
+            ViewModel.OpenFullEditor();
+        }
+    }
+
+    private void BottomSplitter_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        _isDraggingSplitter = true;
+        _dragStartY = e.GetCurrentPoint(this).Position.Y;
+        _dragStartHeight = BottomInspectorBorder.ActualHeight;
+        BottomSplitter.CapturePointer(e.Pointer);
+        e.Handled = true;
+    }
+
+    private void BottomSplitter_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isDraggingSplitter) return;
+
+        var currentY = e.GetCurrentPoint(this).Position.Y;
+        var delta = _dragStartY - currentY;
+        var nextHeight = Math.Clamp(_dragStartHeight + delta, 150d, 520d);
+        BottomInspectorBorder.Height = nextHeight;
+        e.Handled = true;
+    }
+
+    private void BottomSplitter_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isDraggingSplitter) return;
+        _isDraggingSplitter = false;
+        BottomSplitter.ReleasePointerCapture(e.Pointer);
+        e.Handled = true;
     }
 
     private void WizardTemplate_Click(object sender, RoutedEventArgs e)
