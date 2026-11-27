@@ -59,6 +59,8 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     [ObservableProperty] private bool _editKeepExcelSessionOpen = true;
     [ObservableProperty] private string _excelSessionStatusText = "Not checked yet.";
     [ObservableProperty] private bool _hasManagedExcelSession;
+
+    [ObservableProperty] private bool _canDisconnectExcel;
     [ObservableProperty] private bool _hasDetectedWorkbooks;
 
     // SQL Server / Azure SQL
@@ -252,6 +254,11 @@ public sealed partial class ConnectionsViewModel : ObservableObject
         _state.IsBusy = true;
         try
         {
+            if (profile.ProviderType == RemoteProviderType.SharePointExcel)
+            {
+                _excelSessions?.ClearUserDetached();
+            }
+
             var provider = _providerFactory.GetProvider(profile.ProviderType);
             var result = await provider.TestConnectionAsync(profile);
 
@@ -271,6 +278,7 @@ public sealed partial class ConnectionsViewModel : ObservableObject
                 await RefreshExcelSessionStatusAsync();
             }
 
+            await _state.RefreshHeaderStateAsync();
             LastTestResultText = result.Message;
             _state.ShowStatus(result.Message, isError: !result.Succeeded);
         }
@@ -428,6 +436,7 @@ public sealed partial class ConnectionsViewModel : ObservableObject
         {
             ExcelSessionStatusText = "Desktop Excel bridge unavailable on this platform.";
             HasManagedExcelSession = false;
+            CanDisconnectExcel = false;
             return;
         }
 
@@ -437,29 +446,38 @@ public sealed partial class ConnectionsViewModel : ObservableObject
             var status = await _excelSessions.GetSessionStatusAsync(profile);
             ExcelSessionStatusText = status.SummaryText;
             HasManagedExcelSession = _excelSessions.HasManagedSessions;
+            CanDisconnectExcel = !_excelSessions.UserDetached &&
+                                 (status.IsConnected || HasManagedExcelSession);
         }
         catch (Exception ex)
         {
             ExcelSessionStatusText = $"Could not inspect Excel session: {ex.Message}";
             HasManagedExcelSession = _excelSessions.HasManagedSessions;
+            CanDisconnectExcel = !_excelSessions.UserDetached && HasManagedExcelSession;
         }
     }
 
     [RelayCommand]
-    public async Task CloseBackgroundExcelAsync()
+    public async Task DisconnectExcelAsync()
     {
-        if (_excelSessions is null) return;
+        if (_excelSessions is null)
+        {
+            _state.ShowStatus("Desktop Excel automation is only available on Windows.", isError: true);
+            return;
+        }
 
         _state.IsBusy = true;
         try
         {
-            await _excelSessions.CloseManagedSessionsAsync();
+            // Detach only — leave Excel running (including PIMS-started background sessions).
+            await _excelSessions.DetachLeavingExcelRunningAsync();
             await RefreshExcelSessionStatusAsync();
-            _state.ShowStatus("Closed PIMS-managed background Excel session(s).");
+            await _state.RefreshHeaderStateAsync();
+            _state.ShowStatus("Detached from Excel (left running). Click Connect when you are ready to attach again.");
         }
         catch (Exception ex)
         {
-            _state.ShowStatus($"Failed to close background Excel session: {ex.Message}", isError: true);
+            _state.ShowStatus($"Disconnect failed: {ex.Message}", isError: true);
         }
         finally
         {

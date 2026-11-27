@@ -74,21 +74,45 @@ public sealed class CacheDiffItem
 
     public int ChangedFieldCount => FieldDiffs.Count(f => f.IsChanged);
 
-    public string DirectionLabel => Kind switch
+    public string DirectionLabel
     {
-        CacheDiffKind.LocalAdded => "Push (New)",
-        CacheDiffKind.LocalModified => "Push (Edited)",
-        CacheDiffKind.RemoteAdded => "Pull (New)",
-        CacheDiffKind.RemoteModified => "Pull (Updated)",
-        CacheDiffKind.Conflict => "Conflict",
-        _ => Kind.ToString()
-    };
+        get
+        {
+            if (IsConflict)
+            {
+                return "Conflict";
+            }
+
+            // Both sides exist and differ — user may push or pull either way
+            if (LocalItem is not null && RemoteItem is not null && ChangedFieldCount > 0)
+            {
+                return Kind switch
+                {
+                    CacheDiffKind.LocalModified => "Differ (local edited)",
+                    CacheDiffKind.RemoteModified => "Differ (remote edited)",
+                    _ => "Differ"
+                };
+            }
+
+            return Kind switch
+            {
+                CacheDiffKind.LocalAdded => "Push (New)",
+                CacheDiffKind.LocalModified => "Push (Edited)",
+                CacheDiffKind.RemoteAdded => "Pull (New)",
+                CacheDiffKind.RemoteModified => "Pull (Updated)",
+                _ => Kind.ToString()
+            };
+        }
+    }
 
     public string DirectionGlyph => Kind switch
     {
-        CacheDiffKind.LocalAdded or CacheDiffKind.LocalModified => "\uE898", // Upload
-        CacheDiffKind.RemoteAdded or CacheDiffKind.RemoteModified => "\uE896", // Download
         CacheDiffKind.Conflict => "\uE7BA", // Warning
+        CacheDiffKind.LocalAdded => "\uE898", // Upload
+        CacheDiffKind.RemoteAdded => "\uE896", // Download
+        _ when LocalItem is not null && RemoteItem is not null => "\uE895", // Sync / either way
+        CacheDiffKind.LocalModified => "\uE898",
+        CacheDiffKind.RemoteModified => "\uE896",
         _ => "\uE895"
     };
 
@@ -121,8 +145,20 @@ public sealed class CacheDiffItem
     public bool NeedsPush => Kind is CacheDiffKind.LocalAdded or CacheDiffKind.LocalModified;
     public bool NeedsPull => Kind is CacheDiffKind.RemoteAdded or CacheDiffKind.RemoteModified;
     public bool IsConflict => Kind == CacheDiffKind.Conflict;
-    public bool CanPush => LocalItem is not null && (NeedsPush || IsConflict);
-    public bool CanPull => RemoteItem is not null && (NeedsPull || IsConflict);
+
+    /// <summary>
+    /// Push is available whenever a local row exists and differs from remote (or is local-only / conflict).
+    /// Allows overwriting remote after switching connection profiles even when IsDirty is false.
+    /// </summary>
+    public bool CanPush => LocalItem is not null &&
+                           (IsConflict || NeedsPush || (RemoteItem is not null && ChangedFieldCount > 0) || RemoteItem is null);
+
+    /// <summary>
+    /// Pull is available whenever a remote row exists and differs from local (or is remote-only / conflict).
+    /// </summary>
+    public bool CanPull => RemoteItem is not null &&
+                           (IsConflict || NeedsPull || (LocalItem is not null && ChangedFieldCount > 0) || LocalItem is null);
+
     public bool CanDiscardLocal => LocalItem is not null && (LocalItem.IsDirty || LocalItem.IsNew);
 }
 

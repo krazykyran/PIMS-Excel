@@ -166,25 +166,27 @@
                             <Button
                                 Style="{StaticResource PushActionButtonStyle}"
                                 Command="{x:Bind ViewModel.PushAllCommand}"
-                                Visibility="{x:Bind ViewModel.HasPushItems, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                                IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                                ToolTipService.ToolTip="Overwrite remote with local cache for every differing item">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon Glyph="&#xE898;" FontSize="13" />
-                                    <TextBlock Text="Push All Local" />
+                                    <TextBlock Text="Push All" />
                                 </StackPanel>
                             </Button>
                             <Button
                                 Style="{StaticResource PullActionButtonStyle}"
                                 Command="{x:Bind ViewModel.PullAllCommand}"
-                                Visibility="{x:Bind ViewModel.HasPullItems, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                                IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                                ToolTipService.ToolTip="Overwrite local cache with remote for every differing item">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon Glyph="&#xE896;" FontSize="13" />
-                                    <TextBlock Text="Pull All Remote" />
+                                    <TextBlock Text="Pull All" />
                                 </StackPanel>
                             </Button>
                             <Button
                                 Style="{StaticResource DangerActionButtonStyle}"
                                 Command="{x:Bind ViewModel.DiscardAllLocalCommand}"
-                                Visibility="{x:Bind ViewModel.HasPushItems, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                                IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
                                 ToolTipService.ToolTip="Discard all pending local edits (new local items are deleted; modified items lose dirty flags)">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon Glyph="&#xE74D;" FontSize="13" />

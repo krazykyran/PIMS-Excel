@@ -1,20 +1,28 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Pims.App.Services;
 using Pims.App.ViewModels;
 using Pims.App.Views;
 using Pims.Core.Interfaces;
 using Pims.Core.Models;
+using Windows.UI;
 
 namespace Pims.App;
 
 public sealed partial class MainWindow : Window
 {
+    private static readonly SolidColorBrush StatusErrorBrush = new(Color.FromArgb(255, 196, 43, 28));
+
     public MainViewModel ViewModel { get; }
     private readonly AppStateService _state;
     private readonly IExcelSessionManager? _excelSessions;
 
     public Visibility VisibleIf(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
+
+    public Brush StatusMessageBrush(bool isError) => isError
+        ? StatusErrorBrush
+        : (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
 
     public MainWindow(MainViewModel viewModel, AppStateService state, IExcelSessionManager? excelSessions = null)
     {
@@ -27,7 +35,6 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
-        _state.PropertyChanged += State_PropertyChanged;
         _state.NavigateToRegisterRequested += State_NavigateToRegisterRequested;
         _state.NavigateToCacheRequested += State_NavigateToCacheRequested;
         _state.ThemeChangeRequested += State_ThemeChangeRequested;
@@ -48,14 +55,6 @@ public sealed partial class MainWindow : Window
         catch
         {
             // Ignore shutdown cleanup errors
-        }
-    }
-
-    private void State_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(AppStateService.IsStatusError) or nameof(AppStateService.IsStatusBannerOpen))
-        {
-            StatusInfoBar.Severity = _state.IsStatusError ? InfoBarSeverity.Error : InfoBarSeverity.Informational;
         }
     }
 

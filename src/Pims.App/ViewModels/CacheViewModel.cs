@@ -174,7 +174,7 @@ public sealed partial class CacheViewModel : ObservableObject
     public async Task PushItemCoreAsync(CacheDiffItem item)
     {
         var profile = await RequireActiveProfileAsync();
-        if (profile is null)
+        if (profile is null || !await EnsureRemoteSessionAsync(profile))
         {
             return;
         }
@@ -203,7 +203,7 @@ public sealed partial class CacheViewModel : ObservableObject
     public async Task PullItemCoreAsync(CacheDiffItem item)
     {
         var profile = await RequireActiveProfileAsync();
-        if (profile is null)
+        if (profile is null || !await EnsureRemoteSessionAsync(profile))
         {
             return;
         }
@@ -262,23 +262,61 @@ public sealed partial class CacheViewModel : ObservableObject
     public async Task PushAllAsync()
     {
         var profile = await RequireActiveProfileAsync();
-        if (profile is null)
+        if (profile is null || !await EnsureRemoteSessionAsync(profile))
         {
+            return;
+        }
+
+        var pushTargets = _allDiffs.Where(x => x.CanPush).ToList();
+        if (pushTargets.Count == 0)
+        {
+            // Fall back to SyncService push (dirty rows, or diverge-after-profile-switch)
+            _state.IsBusy = true;
+            try
+            {
+                var result = await _syncService.PushAsync(profile);
+                _state.ShowStatus(result.Message, isError: !result.Succeeded && result.Conflicts.Count == 0);
+                if (result.Conflicts.Count > 0)
+                {
+                    _state.ShowStatus(
+                        $"{result.Message} Open each conflict below and choose Push (keep local) or Pull (take remote).",
+                        isError: true);
+                }
+
+                _state.NotifyDataChanged();
+                await ReloadPreservingSelectionAsync(SelectedDiff?.ItemNo);
+            }
+            catch (Exception ex)
+            {
+                _state.ShowStatus($"Push All failed: {ex.Message}", isError: true);
+            }
+            finally
+            {
+                _state.IsBusy = false;
+            }
+
             return;
         }
 
         _state.IsBusy = true;
         try
         {
-            var result = await _syncService.PushAsync(profile);
-            _state.ShowStatus(result.Message, isError: !result.Succeeded && result.Conflicts.Count == 0);
-            if (result.Conflicts.Count > 0)
+            var pushed = 0;
+            foreach (var item in pushTargets)
             {
-                _state.ShowStatus(
-                    $"{result.Message} Open each conflict below and choose Push (keep local) or Pull (take remote).",
-                    isError: true);
+                var result = await _syncService.PushItemAsync(profile, item.ItemNo);
+                if (result.Succeeded)
+                {
+                    pushed++;
+                }
+                else
+                {
+                    _state.ShowStatus(result.Message, isError: true);
+                    break;
+                }
             }
 
+            _state.ShowStatus($"Pushed {pushed} local item(s) to '{profile.Name}'.");
             _state.NotifyDataChanged();
             await ReloadPreservingSelectionAsync(SelectedDiff?.ItemNo);
         }
@@ -296,15 +334,15 @@ public sealed partial class CacheViewModel : ObservableObject
     public async Task PullAllAsync()
     {
         var profile = await RequireActiveProfileAsync();
-        if (profile is null)
+        if (profile is null || !await EnsureRemoteSessionAsync(profile))
         {
             return;
         }
 
-        var pullTargets = _allDiffs.Where(x => x.NeedsPull && x.RemoteItem is not null).ToList();
+        var pullTargets = _allDiffs.Where(x => x.CanPull && x.RemoteItem is not null).ToList();
         if (pullTargets.Count == 0)
         {
-            _state.ShowStatus("No remote-only updates to pull.");
+            _state.ShowStatus("No remote differences to pull.");
             return;
         }
 
@@ -385,6 +423,7 @@ public sealed partial class CacheViewModel : ObservableObject
             : $"Local pending only — {report.ProfileName}";
         ComparedAtText = $"Compared {report.ComparedAtUtc.ToLocalTime():dd/MM/yyyy HH:mm:ss}";
 
+        _state.SetConflictCount(report.ConflictCount);
         ApplyFilter(preserveSelection: false, preferredItemNo);
     }
 
@@ -394,8 +433,8 @@ public sealed partial class CacheViewModel : ObservableObject
 
         IEnumerable<CacheDiffItem> filtered = SelectedFilter switch
         {
-            CacheDiffFilter.Push => _allDiffs.Where(x => x.NeedsPush),
-            CacheDiffFilter.Pull => _allDiffs.Where(x => x.NeedsPull),
+            CacheDiffFilter.Push => _allDiffs.Where(x => x.CanPush),
+            CacheDiffFilter.Pull => _allDiffs.Where(x => x.CanPull),
             CacheDiffFilter.Conflicts => _allDiffs.Where(x => x.IsConflict),
             _ => _allDiffs
         };
@@ -423,7 +462,7 @@ public sealed partial class CacheViewModel : ObservableObject
             EmptyStateDetail = SelectedFilter switch
             {
                 CacheDiffFilter.All when !RemoteCompared =>
-                    "Connect an active profile in Connections, then click Refresh Compare.",
+                    "Connect from the title bar or Connections page first, then click Refresh Compare.",
                 CacheDiffFilter.All =>
                     $"{InSyncCount} item(s) match. Local: {LocalCount} • Remote: {RemoteCount}.",
                 _ => "Switch filter or refresh the comparison."
@@ -447,5 +486,27 @@ public sealed partial class CacheViewModel : ObservableObject
         }
 
         return profile;
+    }
+
+    /// <summary>
+    /// SharePoint Excel must already be connected — Cache & Diff never auto-launches Excel.
+    /// </summary>
+    private async Task<bool> EnsureRemoteSessionAsync(ConnectionProfile profile)
+    {
+        if (profile.ProviderType != RemoteProviderType.SharePointExcel)
+        {
+            return true;
+        }
+
+        await _state.RefreshHeaderStateAsync();
+        if (_state.IsRemoteConnected)
+        {
+            return true;
+        }
+
+        _state.ShowStatus(
+            "Connect to Excel first (title bar Connect, or Connections Pull/Test), then try again.",
+            isError: true);
+        return false;
     }
 }

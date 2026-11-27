@@ -474,7 +474,7 @@ public sealed partial class RegisterViewModel : ObservableObject
         await ReloadLookupsAndTemplatesAsync();
         await ApplyFiltersAsync();
         _state.NotifyDataChanged();
-        _state.ShowStatus($"Saved {saved.ItemNo} to local SQLite cache.");
+        _state.ShowStatus($"Saved {saved.ItemNo}.");
     }
 
     [RelayCommand]

@@ -552,7 +552,8 @@
 
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                         <Button Content="Revert" Style="{StaticResource CompactButtonStyle}" Command="{x:Bind ViewModel.RevertEditorCommand}" />
-                        <Button Content="Save to Cache" Style="{StaticResource CompactButtonStyle}" Command="{x:Bind ViewModel.SaveLocalCommand}" />
+                        <Button Content="Save" Style="{StaticResource CompactButtonStyle}" Command="{x:Bind ViewModel.SaveLocalCommand}"
+                                ToolTipService.ToolTip="Save edits to the local SQLite cache (sync separately to push to Excel)" />
                         <Button Content="Save &amp; Sync" Style="{StaticResource AccentButtonStyle}" Padding="12,4" FontSize="12" Command="{x:Bind ViewModel.SaveAndSyncCommand}" />
                     </StackPanel>
                 </Grid>

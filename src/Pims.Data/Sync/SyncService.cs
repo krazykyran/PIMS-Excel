@@ -13,11 +13,16 @@ public sealed class SyncService : ISyncService
 {
     private readonly ILocalCacheRepository _cache;
     private readonly IRemoteDataProviderFactory _providerFactory;
+    private readonly IExcelSessionManager? _excelSessions;
 
-    public SyncService(ILocalCacheRepository cache, IRemoteDataProviderFactory providerFactory)
+    public SyncService(
+        ILocalCacheRepository cache,
+        IRemoteDataProviderFactory providerFactory,
+        IExcelSessionManager? excelSessions = null)
     {
         _cache = cache;
         _providerFactory = providerFactory;
+        _excelSessions = excelSessions;
     }
 
     public async Task<SyncResult> PullAsync(ConnectionProfile profile, CancellationToken ct = default)
@@ -57,45 +62,67 @@ public sealed class SyncService : ISyncService
     {
         try
         {
-            var dirtyItems = await _cache.GetDirtyItemsAsync(ct);
-            if (dirtyItems.Count == 0)
-            {
-                return new SyncResult
-                {
-                    Succeeded = true,
-                    Message = "No pending local changes to push."
-                };
-            }
-
             var provider = _providerFactory.GetProvider(profile.ProviderType);
             var remoteSnapshot = await provider.ReadAllItemsAsync(profile, ct);
             var remoteByItemNo = remoteSnapshot.ToDictionary(x => x.ItemNo, StringComparer.OrdinalIgnoreCase);
 
+            var dirtyItems = await _cache.GetDirtyItemsAsync(ct);
             var safeToPush = new List<NcrItem>();
             var conflicts = new List<SyncConflict>();
 
-            foreach (var local in dirtyItems)
+            if (dirtyItems.Count > 0)
             {
-                if (!local.IsNew &&
-                    remoteByItemNo.TryGetValue(local.ItemNo, out var remote) &&
-                    !string.IsNullOrEmpty(local.RemoteRowHash) &&
-                    !string.Equals(remote.RemoteRowHash, local.RemoteRowHash, StringComparison.Ordinal))
+                foreach (var local in dirtyItems)
                 {
-                    var diffs = NcrRowHasher.GetDifferingFields(local, remote);
-                    if (diffs.Count > 0)
+                    if (!local.IsNew &&
+                        remoteByItemNo.TryGetValue(local.ItemNo, out var remote) &&
+                        !string.IsNullOrEmpty(local.RemoteRowHash) &&
+                        !string.Equals(remote.RemoteRowHash, local.RemoteRowHash, StringComparison.Ordinal))
                     {
-                        conflicts.Add(new SyncConflict
+                        var diffs = NcrRowHasher.GetDifferingFields(local, remote);
+                        if (diffs.Count > 0)
                         {
-                            ItemNo = local.ItemNo,
-                            LocalItem = local,
-                            RemoteItem = remote,
-                            DifferingFields = diffs
-                        });
+                            conflicts.Add(new SyncConflict
+                            {
+                                ItemNo = local.ItemNo,
+                                LocalItem = local,
+                                RemoteItem = remote,
+                                DifferingFields = diffs
+                            });
+                            continue;
+                        }
+                    }
+
+                    safeToPush.Add(local);
+                }
+            }
+            else
+            {
+                // No dirty flags (e.g. after pulling from another profile) — push rows that
+                // still differ from the active remote so profile switches can overwrite intentionally.
+                var localItems = await _cache.GetAllItemsAsync(ct);
+                foreach (var local in localItems)
+                {
+                    if (!remoteByItemNo.TryGetValue(local.ItemNo, out var remote))
+                    {
+                        safeToPush.Add(local);
                         continue;
+                    }
+
+                    if (NcrRowHasher.GetDifferingFields(local, remote).Count > 0)
+                    {
+                        safeToPush.Add(local);
                     }
                 }
 
-                safeToPush.Add(local);
+                if (safeToPush.Count == 0)
+                {
+                    return new SyncResult
+                    {
+                        Succeeded = true,
+                        Message = "Local cache already matches the remote — nothing to push."
+                    };
+                }
             }
 
             var pushedCount = 0;
@@ -276,6 +303,23 @@ public sealed class SyncService : ISyncService
                 warningMessage: "No active connection profile configured. Showing local pending edits only.");
         }
 
+        // SharePoint via Desktop Excel: never auto-launch from Cache & Diff.
+        // User must Connect explicitly (title bar or Connections) before a live remote compare.
+        if (profile.ProviderType == RemoteProviderType.SharePointExcel)
+        {
+            var live = await IsSharePointSessionLiveAsync(profile, ct);
+            if (!live)
+            {
+                return NcrCacheDiffCalculator.ComputeDiff(
+                    localItems,
+                    remoteItems: null,
+                    profileName: profile.Name,
+                    warningMessage:
+                        "Not connected to Excel. Connect from the title bar or Connections page first, " +
+                        "then click Refresh Compare. Showing local pending edits only.");
+            }
+        }
+
         try
         {
             var provider = _providerFactory.GetProvider(profile.ProviderType);
@@ -293,6 +337,24 @@ public sealed class SyncService : ISyncService
                 remoteItems: null,
                 profileName: profile.Name,
                 warningMessage: $"Could not reach '{profile.Name}' ({ex.Message}). Showing local pending edits only.");
+        }
+    }
+
+    private async Task<bool> IsSharePointSessionLiveAsync(ConnectionProfile profile, CancellationToken ct)
+    {
+        if (_excelSessions is null || _excelSessions.UserDetached)
+        {
+            return false;
+        }
+
+        try
+        {
+            var status = await _excelSessions.GetSessionStatusAsync(profile, ct);
+            return status.IsConnected;
+        }
+        catch
+        {
+            return false;
         }
     }
 

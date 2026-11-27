@@ -30,6 +30,7 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
     private readonly ILocalCacheRepository _cache;
     private readonly StaDispatcher _sta = new();
     private readonly Dictionary<string, ManagedExcelSession> _managedSessions = new(StringComparer.OrdinalIgnoreCase);
+    private volatile bool _userDetached;
     private bool _disposed;
 
     public DesktopExcelComProvider(ILocalCacheRepository cache)
@@ -49,6 +50,10 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
             }
         }
     }
+
+    public bool UserDetached => _userDetached;
+
+    public void ClearUserDetached() => _userDetached = false;
 
     public async Task<IReadOnlyList<DetectedExcelWorkbook>> DetectOpenWorkbooksAsync(CancellationToken ct = default)
     {
@@ -105,30 +110,63 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
             var managed = TryFindManagedSession(profile);
             if (managed is not null)
             {
+                var managedReadOnly = SafeGetBool(() => (bool)managed.Workbook.ReadOnly);
+                var managedSummary = _userDetached
+                    ? $"Excel still running with '{managed.WorkbookName}', but PIMS is detached — click Connect to attach again."
+                    : $"Background Excel session running{(profile.RunExcelMinimized ? " (minimized)" : string.Empty)}: {managed.WorkbookName}";
                 return new ExcelSessionStatus(
                     IsConnected: true,
                     IsManagedByPims: true,
                     IsAttachedToUserExcel: false,
-                    SummaryText: $"Background Excel session running{(profile.RunExcelMinimized ? " (minimized)" : string.Empty)}: {managed.WorkbookName}");
+                    SummaryText: managedSummary,
+                    WorkbookName: managed.WorkbookName,
+                    WorkbookPath: managed.WorkbookFullName,
+                    IsReadOnly: managedReadOnly);
             }
 
             var existing = TryFindOpenWorkbook(profile);
             if (existing is not null)
             {
+                var attachedReadOnly = SafeGetBool(() => (bool)existing.Value.Workbook.ReadOnly);
+                var attachedSummary = _userDetached
+                    ? $"Workbook '{existing.Value.Name}' is open in Excel, but PIMS is detached — click Connect to attach again."
+                    : $"Attached to your open Excel window: {existing.Value.Name}";
                 return new ExcelSessionStatus(
                     IsConnected: true,
                     IsManagedByPims: false,
                     IsAttachedToUserExcel: true,
-                    SummaryText: $"Ready to attach to your open Excel window: {existing.Value.Name}");
+                    SummaryText: attachedSummary,
+                    WorkbookName: existing.Value.Name,
+                    WorkbookPath: existing.Value.FullName,
+                    IsReadOnly: attachedReadOnly);
             }
 
+            var configuredPath = FirstNonEmpty(profile.WorkbookDisplayName, profile.ResolvedWorkbookUrl, profile.SharePointLinkUrl);
             return new ExcelSessionStatus(
                 IsConnected: false,
                 IsManagedByPims: false,
                 IsAttachedToUserExcel: false,
                 SummaryText: string.IsNullOrWhiteSpace(profile.SharePointLinkUrl) && string.IsNullOrWhiteSpace(profile.ResolvedWorkbookUrl)
                     ? "Not configured — paste a SharePoint link or detect an open Excel workbook."
-                    : "Not open in Excel yet — will attach if opened or launch a minimized background session on sync.");
+                    : "Not open in Excel yet — will attach if opened or launch a minimized background session on sync.",
+                WorkbookName: string.IsNullOrWhiteSpace(profile.WorkbookDisplayName) ? null : profile.WorkbookDisplayName,
+                WorkbookPath: configuredPath);
+        }, ct);
+    }
+
+    public async Task DetachLeavingExcelRunningAsync(CancellationToken ct = default)
+    {
+        _userDetached = true;
+
+        if (!OperatingSystem.IsWindows() || _disposed)
+        {
+            return;
+        }
+
+        await _sta.InvokeAsync(() =>
+        {
+            DetachAllManagedSessionsCore();
+            return true;
         }, ct);
     }
 
@@ -139,6 +177,7 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
             return;
         }
 
+        _userDetached = true;
         await _sta.InvokeAsync(() =>
         {
             CloseAllManagedSessionsCore(forceQuitWithoutSave: false);
@@ -153,48 +192,21 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
             return;
         }
 
-        // Snapshot PIDs first so we can force-kill only PIMS-managed Excel processes if COM hangs.
-        int[] managedPids;
-        lock (_managedSessions)
-        {
-            managedPids = _managedSessions.Values
-                .Select(s => s.ProcessId)
-                .Where(pid => pid > 0)
-                .Distinct()
-                .ToArray();
-        }
-
-        if (managedPids.Length == 0 && !HasManagedSessions)
-        {
-            try { _sta.Dispose(); } catch { }
-            _disposed = true;
-            return;
-        }
-
+        // Leave Excel running on app exit — only drop our COM tracking so SharePoint AutoSave
+        // and the user's workbook stay intact (no Quit / no process kill).
         try
         {
-            // Skip Workbook.Save on exit — SharePoint AutoSave Save/Quit is a common hang point.
-            // Close(false) + Quit, and never ReleaseComObject during shutdown (also hangs after Quit).
-            var closeTask = _sta.InvokeAsync(() =>
+            var detachTask = _sta.InvokeAsync(() =>
             {
-                CloseAllManagedSessionsCore(forceQuitWithoutSave: true);
+                DetachAllManagedSessionsCore();
                 return true;
             });
 
-            if (!closeTask.Wait(timeout))
-            {
-                ForceKillExcelProcesses(managedPids);
-            }
-            else
-            {
-                // COM returned, but Excel.exe sometimes stays alive after Quit on SharePoint files.
-                Thread.Sleep(250);
-                ForceKillExcelProcesses(managedPids, onlyIfStillRunning: true);
-            }
+            _ = detachTask.Wait(timeout);
         }
         catch
         {
-            ForceKillExcelProcesses(managedPids);
+            // Ignore shutdown detach errors — Excel is intentionally left running.
         }
         finally
         {
@@ -932,6 +944,33 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
         }
     }
 
+    /// <summary>
+    /// Forget managed sessions and release RCWs without Closing/Quitting Excel.
+    /// </summary>
+    private void DetachAllManagedSessionsCore()
+    {
+        List<ManagedExcelSession> sessions;
+        lock (_managedSessions)
+        {
+            sessions = [.. _managedSessions.Values];
+            _managedSessions.Clear();
+        }
+
+        foreach (var session in sessions)
+        {
+            try
+            {
+                // Leave the window as-is (including minimized background sessions).
+                ReleaseCom(session.Workbook);
+                ReleaseCom(session.App);
+            }
+            catch
+            {
+                // Ignore detach cleanup errors
+            }
+        }
+    }
+
     private void CloseAllManagedSessionsCore(bool forceQuitWithoutSave)
     {
         List<ManagedExcelSession> sessions;
@@ -1306,6 +1345,19 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
         {
             return 0;
         }
+    }
+
+    private static string? FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+        }
+
+        return null;
     }
 
     private static string SafeGetString(Func<string> getter)
