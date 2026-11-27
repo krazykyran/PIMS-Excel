@@ -33,7 +33,7 @@ public sealed partial class AboutViewModel : ObservableObject
         _cache = cache;
         _state = state;
         SchemaTables = BuildSchemaCatalogue();
-        VersionText = ResolveVersion();
+        LoadProductIdentity();
         CachePath = App.LocalCacheDbPath;
     }
 
@@ -47,7 +47,10 @@ public sealed partial class AboutViewModel : ObservableObject
         "NcrItems dates are stored as yyyy-MM-dd strings via EF Core value converters."
     ];
 
+    [ObservableProperty] private string _productName = "PIMS";
     [ObservableProperty] private string _versionText = string.Empty;
+    [ObservableProperty] private string _authorText = string.Empty;
+    [ObservableProperty] private string _companyText = string.Empty;
     [ObservableProperty] private string _cachePath = string.Empty;
     [ObservableProperty] private string _cacheSizeText = "—";
     [ObservableProperty] private string _cacheStatsText = "—";
@@ -108,9 +111,27 @@ public sealed partial class AboutViewModel : ObservableObject
         }
     }
 
-    private static string ResolveVersion()
+    private void LoadProductIdentity()
     {
         var asm = Assembly.GetExecutingAssembly();
+
+        ProductName = asm.GetCustomAttribute<AssemblyProductAttribute>()?.Product
+            ?? asm.GetCustomAttribute<AssemblyTitleAttribute>()?.Title
+            ?? "PIMS";
+
+        VersionText = ResolveVersion(asm);
+
+        AuthorText = asm.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key is "Author" or "Authors")
+                ?.Value
+            ?? string.Empty;
+
+        CompanyText = asm.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company
+            ?? string.Empty;
+    }
+
+    private static string ResolveVersion(Assembly asm)
+    {
         var info = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         if (!string.IsNullOrWhiteSpace(info))
         {

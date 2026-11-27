@@ -6,13 +6,38 @@
 
     <ScrollViewer Padding="24,16,24,24">
         <StackPanel Spacing="18" MaxWidth="980" HorizontalAlignment="Left">
-            <StackPanel Spacing="4">
-                <TextBlock Text="About PIMS" FontSize="24" FontWeight="SemiBold" />
-                <TextBlock
-                    Text="{x:Bind ViewModel.VersionText, Mode=OneWay}"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    FontSize="13" />
-            </StackPanel>
+            <TextBlock Text="About PIMS" FontSize="24" FontWeight="SemiBold" />
+
+            <!-- Product info (from assembly metadata) -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Product info" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                    <Grid ColumnSpacing="16" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Product" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{x:Bind ViewModel.ProductName, Mode=OneWay}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Version" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.VersionText, Mode=OneWay}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Author" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.AuthorText, Mode=OneWay}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Company" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.CompanyText, Mode=OneWay}" FontWeight="SemiBold" />
+                    </Grid>
+                </StackPanel>
+            </Border>
 
             <!-- Product description -->
             <Border Style="{StaticResource CardBorderStyle}">

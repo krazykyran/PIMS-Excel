@@ -12,7 +12,19 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
     <EnablePreviewMsixTooling>false</EnablePreviewMsixTooling>
+
+    <!-- Product identity (Windows file properties + About page) -->
+    <Version>1.0.0</Version>
+    <Product>PIMS</Product>
+    <AssemblyTitle>PIMS</AssemblyTitle>
+    <Authors>Kyran McGlasson</Authors>
+    <Company>SAFEgroup Automation Pty Ltd</Company>
   </PropertyGroup>
+
+  <!-- Authors is NuGet-oriented; expose Author for AssemblyMetadata reflection -->
+  <ItemGroup>
+    <AssemblyMetadata Include="Author" Value="$(Authors)" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Pims.Core\Pims.Core.csproj" />

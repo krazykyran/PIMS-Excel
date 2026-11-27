@@ -1,3 +1,4 @@
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -34,6 +35,8 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
+        // Match Excel/Office: caption buttons fill the full 48px tall title bar.
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
 
         _state.NavigateToRegisterRequested += State_NavigateToRegisterRequested;
         _state.NavigateToCacheRequested += State_NavigateToCacheRequested;
