@@ -1,8 +1,20 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Pims.Core.Interfaces;
 using Pims.Core.Models;
+using Pims.Core.Services;
 
 namespace Pims.App.Services;
+
+/// <summary>
+/// In-session Register filter/sort snapshot so navigating away and back keeps the grid state.
+/// </summary>
+public sealed class RegisterViewSessionState
+{
+    public NcrFilterCriteria Filter { get; set; } = new();
+    public string? SortColumn { get; set; }
+    public NcrSortDirection SortDirection { get; set; } = NcrSortDirection.None;
+    public string? SelectedItemNo { get; set; }
+}
 
 /// <summary>
 /// Shared observable state coordinating header connection pills, status bar, cross-page
@@ -103,6 +115,12 @@ public sealed partial class AppStateService : ObservableObject
         : "Connect to the active Excel / SharePoint / SQL source";
 
     public NcrFilterCriteria? PendingRegisterFilter { get; set; }
+
+    /// <summary>
+    /// Last Register filter/sort while navigating elsewhere in this session.
+    /// Restored when returning to the NCR Register (unless a drill-down filter is supplied).
+    /// </summary>
+    public RegisterViewSessionState? RegisterSessionState { get; set; }
 
     public event EventHandler<NcrFilterCriteria>? NavigateToRegisterRequested;
     public event EventHandler? NavigateToCacheRequested;

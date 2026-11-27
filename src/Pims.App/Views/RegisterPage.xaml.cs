@@ -29,6 +29,7 @@ public sealed partial class RegisterPage : Page
         ViewModel = App.Services.GetRequiredService<RegisterViewModel>();
         _state = App.Services.GetRequiredService<AppStateService>();
         InitializeComponent();
+        NavigationCacheMode = NavigationCacheMode.Enabled;
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -39,12 +40,44 @@ public sealed partial class RegisterPage : Page
         var filter = e.Parameter as NcrFilterCriteria ?? _state.PendingRegisterFilter;
         _state.PendingRegisterFilter = null;
         await ViewModel.InitializeAsync(filter);
+        RestoreSortColumnIndicators();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
         _state.DataChanged -= State_DataChanged;
+    }
+
+    private void RestoreSortColumnIndicators()
+    {
+        if (NcrDataGrid is null)
+        {
+            return;
+        }
+
+        var sortColumn = ViewModel.CurrentSortColumn;
+        var direction = ViewModel.CurrentSortDirection;
+
+        foreach (var col in NcrDataGrid.Columns)
+        {
+            var key = col.Tag as string ?? col.Header?.ToString();
+            if (direction != NcrSortDirection.None &&
+                !string.IsNullOrWhiteSpace(sortColumn) &&
+                string.Equals(key, sortColumn, StringComparison.OrdinalIgnoreCase))
+            {
+                col.SortDirection = direction switch
+                {
+                    NcrSortDirection.Ascending => DataGridSortDirection.Ascending,
+                    NcrSortDirection.Descending => DataGridSortDirection.Descending,
+                    _ => null
+                };
+            }
+            else
+            {
+                col.SortDirection = null;
+            }
+        }
     }
 
     private async void State_DataChanged(object? sender, EventArgs e)

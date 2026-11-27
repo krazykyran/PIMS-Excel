@@ -39,6 +39,7 @@ public partial class App : Application
         services.AddTransient<CacheViewModel>();
         services.AddTransient<ConnectionsViewModel>();
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient<AboutViewModel>();
 
         Services = services.BuildServiceProvider();
     }

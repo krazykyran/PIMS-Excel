@@ -118,6 +118,11 @@
             </NavigationView.MenuItems>
 
             <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="About" Tag="About" ToolTipService.ToolTip="App description and local SQLite schema map">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE946;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="Settings" Tag="Settings" ToolTipService.ToolTip="Lookup Choices, Wizard Templates &amp; Preferences">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE713;" />

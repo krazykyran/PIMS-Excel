@@ -1,0 +1,155 @@
+<Page
+    x:Class="Pims.App.Views.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Pims.App.ViewModels">
+
+    <ScrollViewer Padding="24,16,24,24">
+        <StackPanel Spacing="18" MaxWidth="980" HorizontalAlignment="Left">
+            <StackPanel Spacing="4">
+                <TextBlock Text="About PIMS" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock
+                    Text="{x:Bind ViewModel.VersionText, Mode=OneWay}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    FontSize="13" />
+            </StackPanel>
+
+            <!-- Product description -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="What is PIMS?" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                    <TextBlock
+                        TextWrapping="Wrap"
+                        Text="PIMS (Project Issue Management System) is a WinUI 3 desktop front-end for the CWSS1 Software FAT Non-Conformance Register (SCADA worksheet columns A–M). It keeps a fast offline SQLite cache so you can search, filter, and edit on site, then connect to Excel, SharePoint, or SQL when you are ready to sync." />
+                    <TextBlock Text="How data flows" FontWeight="SemiBold" Margin="0,4,0,0" />
+                    <StackPanel Spacing="4">
+                        <TextBlock TextWrapping="Wrap" Text="• Register and Settings save to the local SQLite cache first — you can edit while disconnected." />
+                        <TextBlock TextWrapping="Wrap" Text="• Connect / Sync (title bar) or Test (Connections) explicitly opens or attaches to the remote. Cache &amp; Diff never auto-launches Excel." />
+                        <TextBlock TextWrapping="Wrap" Text="• SharePoint via Desktop Excel needs no Entra Client ID: attach if the workbook is already open, or launch on Connect. Closing PIMS leaves Excel running." />
+                        <TextBlock TextWrapping="Wrap" Text="• Cache &amp; Diff compares local vs remote when connected and lets you push or pull per item." />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Local cache strip -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Local SQLite Cache" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.CacheStatsText, Mode=OneWay}"
+                        FontWeight="SemiBold" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox
+                            Grid.Column="0"
+                            Header="Database path"
+                            Text="{x:Bind ViewModel.CachePath, Mode=OneWay}"
+                            IsReadOnly="True"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Text="{x:Bind ViewModel.CacheSizeText, Mode=OneWay}"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,0,8"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Button
+                            Grid.Column="2"
+                            Content="Open folder"
+                            VerticalAlignment="Bottom"
+                            Style="{StaticResource SecondaryActionButtonStyle}"
+                            Command="{x:Bind ViewModel.OpenCacheFolderCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Schema overview -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="SQLite Schema Map" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                    <TextBlock
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Logical layout of pims_cache.db. Expand a table for columns and indexes. Relationships below are mostly logical (matched by ItemNo / Id), not enforced SQL foreign keys." />
+
+                    <!-- Simple relationship strip -->
+                    <Border
+                        Background="{ThemeResource SubtlePanelSurfaceBrush}"
+                        BorderBrush="{ThemeResource CardStrongBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="12,10">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Entity relationships" FontWeight="SemiBold" FontSize="13" />
+                            <TextBlock FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                                       Text="NcrItems  ←── ItemNo ──  PendingSyncChanges" />
+                            <TextBlock FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                                       Text="NcrItems  ←── Id/rowid ──  NcrItemsFts (+ AI/AD/AU triggers)" />
+                            <TextBlock FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                                       Text="LookupOptions / SignatoryPresets / WizardTemplates  →  assist editing NcrItems" />
+                            <TextBlock FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                                       Text="ConnectionProfiles (IsActive)  →  remote for Connect / Sync / Cache Diff" />
+                            <TextBlock FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                                       Text="UserPreferences  →  singleton app defaults" />
+                        </StackPanel>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.SchemaTables, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SchemaTableInfo">
+                                <Expander
+                                    Margin="0,0,0,8"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch"
+                                    IsExpanded="False"
+                                    Header="{x:Bind Name}">
+                                    <StackPanel Spacing="8" Padding="4,8,4,4">
+                                        <TextBlock Text="{x:Bind Purpose}" TextWrapping="Wrap" />
+                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
+                                            <Run FontWeight="SemiBold" Text="Keys / indexes: " />
+                                            <Run Text="{x:Bind KeysAndIndexes}" />
+                                        </TextBlock>
+                                        <TextBlock
+                                            FontSize="12"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{x:Bind RelationshipNotes, Converter={StaticResource NullToVis}}">
+                                            <Run FontWeight="SemiBold" Text="Notes: " />
+                                            <Run Text="{x:Bind RelationshipNotes}" />
+                                        </TextBlock>
+                                        <ItemsControl ItemsSource="{x:Bind Columns}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:SchemaColumnInfo">
+                                                    <Grid Margin="0,2" ColumnSpacing="12">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="220" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{x:Bind Name}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <TextBlock Grid.Column="1" Text="{x:Bind Description}" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Expander>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Relationship notes" FontWeight="SemiBold" Margin="0,8,0,0" />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.RelationshipNotes, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Text="{x:Bind}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

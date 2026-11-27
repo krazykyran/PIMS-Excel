@@ -153,10 +153,28 @@ public sealed partial class RegisterViewModel : ObservableObject
         if (initialFilter is not null)
         {
             ApplyExternalFilter(initialFilter);
+            // Drill-down / external filter replaces prior session sort unless already set by caller.
+        }
+        else if (_state.RegisterSessionState is { } session)
+        {
+            ApplyExternalFilter(session.Filter);
+            _sortColumn = session.SortDirection == NcrSortDirection.None ? null : session.SortColumn;
+            _sortDirection = session.SortDirection;
         }
 
         await ApplyFiltersAsync();
+
+        if (initialFilter is null &&
+            _state.RegisterSessionState?.SelectedItemNo is { Length: > 0 } itemNo)
+        {
+            SelectedItem = Items.FirstOrDefault(x =>
+                string.Equals(x.ItemNo, itemNo, StringComparison.OrdinalIgnoreCase));
+        }
     }
+
+    public string? CurrentSortColumn => _sortColumn;
+
+    public NcrSortDirection CurrentSortDirection => _sortDirection;
 
     public void ApplyExternalFilter(NcrFilterCriteria filter)
     {
@@ -285,6 +303,8 @@ public sealed partial class RegisterViewModel : ObservableObject
         {
             SelectedItem = Items[0];
         }
+
+        PersistSessionState();
     }
 
     public void SetSort(string? columnKey, NcrSortDirection direction)
@@ -305,6 +325,30 @@ public sealed partial class RegisterViewModel : ObservableObject
         {
             SelectedItem = Items.FirstOrDefault(x => x.ItemNo == currentItemNo);
         }
+
+        PersistSessionState();
+    }
+
+    private void PersistSessionState()
+    {
+        _state.RegisterSessionState = new RegisterViewSessionState
+        {
+            Filter = new NcrFilterCriteria
+            {
+                SearchQuery = SearchQuery,
+                Category = NormalizeFilter(SelectedFilterCategory),
+                Type = NormalizeFilter(SelectedFilterType),
+                Priority = NormalizeFilter(SelectedFilterPriority),
+                ToBeActionedBy = NormalizeFilter(SelectedFilterOwner),
+                WitnessedStatus = NormalizeFilter(SelectedFilterStatus),
+                Section = NormalizeFilter(SelectedFilterSection),
+                OnlyOpen = OnlyOpenFilter,
+                OnlyDirty = OnlyDirtyFilter
+            },
+            SortColumn = _sortColumn,
+            SortDirection = _sortDirection,
+            SelectedItemNo = SelectedItem?.ItemNo
+        };
     }
 
     [RelayCommand]

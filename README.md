@@ -2,7 +2,7 @@
 
 A WinUI 3 desktop front-end for managing the **CWSS1 Software FAT Non-Conformance Register** (`SCADA` worksheet, columns `A`–`M`), with offline-first local SQLite caching, pluggable Excel/SharePoint/SQL backends, quick-template entry wizards, and a live close-out statistics dashboard.
 
-> **Plans**: See [`PLAN-stage1.md`](PLAN-stage1.md) (Stage 1 foundation) and [`PLAN-stage2.md`](PLAN-stage2.md) (Stage 2 SharePoint via Desktop Excel).
+> **Plans**: See [`PLAN-stage1.md`](PLAN-stage1.md) (Stage 1 foundation), [`PLAN-stage2.md`](PLAN-stage2.md) (SharePoint via Desktop Excel), and [`PLAN-stage3.md`](PLAN-stage3.md) (About page & SQLite schema map).
 
 ## Key Features
 
@@ -54,3 +54,4 @@ Pims.sln
 
 - Stage 1: [`PLAN-stage1.md`](PLAN-stage1.md)
 - Stage 2 (SharePoint via Desktop Excel): [`PLAN-stage2.md`](PLAN-stage2.md)
+- Stage 3 (About page & SQLite schema map): [`PLAN-stage3.md`](PLAN-stage3.md)

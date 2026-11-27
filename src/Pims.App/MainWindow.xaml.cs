@@ -114,6 +114,7 @@ public sealed partial class MainWindow : Window
             "Register" => typeof(RegisterPage),
             "Cache" => typeof(CachePage),
             "Connections" => typeof(ConnectionsPage),
+            "About" => typeof(AboutPage),
             "Settings" => typeof(SettingsPage),
             _ => typeof(RegisterPage)
         };
