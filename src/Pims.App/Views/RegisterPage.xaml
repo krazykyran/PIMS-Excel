@@ -438,11 +438,17 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="NC / CR Details (Col H)" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0" />
+                            <StackPanel Grid.Row="0" Spacing="4">
+                                <TextBlock Text="NC / CR Details (Col H)" Style="{StaticResource FieldLabelStyle}" Margin="0" />
                                 <ItemsRepeater ItemsSource="{x:Bind ViewModel.DetailsTemplates, Mode=OneWay}">
                                     <ItemsRepeater.Layout>
-                                        <StackLayout Orientation="Horizontal" Spacing="4" />
+                                        <UniformGridLayout
+                                            Orientation="Horizontal"
+                                            ItemsStretch="Fill"
+                                            ItemsJustification="Start"
+                                            MinItemWidth="96"
+                                            MinRowSpacing="4"
+                                            MinColumnSpacing="4" />
                                     </ItemsRepeater.Layout>
                                     <ItemsRepeater.ItemTemplate>
                                         <DataTemplate x:DataType="models:WizardTemplate">
@@ -451,6 +457,7 @@
                                                 ToolTipService.ToolTip="{x:Bind Description}"
                                                 Style="{StaticResource WizardChipButtonStyle}"
                                                 Margin="0"
+                                                HorizontalAlignment="Stretch"
                                                 DataContext="{x:Bind}"
                                                 Click="WizardTemplate_Click" />
                                         </DataTemplate>
@@ -472,27 +479,32 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="Changes Made (Col I)" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0" />
-                                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.ChangesMadeTemplates, Mode=OneWay}">
-                                        <ItemsRepeater.Layout>
-                                            <StackLayout Orientation="Horizontal" Spacing="4" />
-                                        </ItemsRepeater.Layout>
-                                        <ItemsRepeater.ItemTemplate>
-                                            <DataTemplate x:DataType="models:WizardTemplate">
-                                                <Button
-                                                    Content="{x:Bind Name}"
-                                                    ToolTipService.ToolTip="{x:Bind Description}"
-                                                    Style="{StaticResource WizardChipButtonStyle}"
-                                                    Margin="0"
-                                                    DataContext="{x:Bind}"
-                                                    Click="WizardTemplate_Click" />
-                                            </DataTemplate>
-                                        </ItemsRepeater.ItemTemplate>
-                                    </ItemsRepeater>
-                                </StackPanel>
-                            </ScrollViewer>
+                            <StackPanel Grid.Row="0" Spacing="4">
+                                <TextBlock Text="Changes Made (Col I)" Style="{StaticResource FieldLabelStyle}" Margin="0" />
+                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.ChangesMadeTemplates, Mode=OneWay}">
+                                    <ItemsRepeater.Layout>
+                                        <UniformGridLayout
+                                            Orientation="Horizontal"
+                                            ItemsStretch="Fill"
+                                            ItemsJustification="Start"
+                                            MinItemWidth="96"
+                                            MinRowSpacing="4"
+                                            MinColumnSpacing="4" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="models:WizardTemplate">
+                                            <Button
+                                                Content="{x:Bind Name}"
+                                                ToolTipService.ToolTip="{x:Bind Description}"
+                                                Style="{StaticResource WizardChipButtonStyle}"
+                                                Margin="0"
+                                                HorizontalAlignment="Stretch"
+                                                DataContext="{x:Bind}"
+                                                Click="WizardTemplate_Click" />
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+                            </StackPanel>
                             <TextBox
                                 Grid.Row="1"
                                 Style="{StaticResource CompactTextBoxStyle}"
@@ -723,7 +735,13 @@
 
                             <ItemsRepeater Grid.Row="1" ItemsSource="{x:Bind ViewModel.DetailsTemplates, Mode=OneWay}">
                                 <ItemsRepeater.Layout>
-                                    <StackLayout Orientation="Horizontal" Spacing="6" />
+                                    <UniformGridLayout
+                                        Orientation="Horizontal"
+                                        ItemsStretch="Fill"
+                                        ItemsJustification="Start"
+                                        MinItemWidth="110"
+                                        MinRowSpacing="6"
+                                        MinColumnSpacing="6" />
                                 </ItemsRepeater.Layout>
                                 <ItemsRepeater.ItemTemplate>
                                     <DataTemplate x:DataType="models:WizardTemplate">
@@ -731,6 +749,8 @@
                                             Content="{x:Bind Name}"
                                             ToolTipService.ToolTip="{x:Bind Description}"
                                             Style="{StaticResource WizardChipButtonStyle}"
+                                            Margin="0"
+                                            HorizontalAlignment="Stretch"
                                             DataContext="{x:Bind}"
                                             Click="WizardTemplate_Click" />
                                     </DataTemplate>
@@ -761,7 +781,13 @@
 
                             <ItemsRepeater Grid.Row="1" ItemsSource="{x:Bind ViewModel.ChangesMadeTemplates, Mode=OneWay}">
                                 <ItemsRepeater.Layout>
-                                    <StackLayout Orientation="Horizontal" Spacing="6" />
+                                    <UniformGridLayout
+                                        Orientation="Horizontal"
+                                        ItemsStretch="Fill"
+                                        ItemsJustification="Start"
+                                        MinItemWidth="110"
+                                        MinRowSpacing="6"
+                                        MinColumnSpacing="6" />
                                 </ItemsRepeater.Layout>
                                 <ItemsRepeater.ItemTemplate>
                                     <DataTemplate x:DataType="models:WizardTemplate">
@@ -769,6 +795,8 @@
                                             Content="{x:Bind Name}"
                                             ToolTipService.ToolTip="{x:Bind Description}"
                                             Style="{StaticResource WizardChipButtonStyle}"
+                                            Margin="0"
+                                            HorizontalAlignment="Stretch"
                                             DataContext="{x:Bind}"
                                             Click="WizardTemplate_Click" />
                                     </DataTemplate>

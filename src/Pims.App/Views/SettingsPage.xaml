@@ -123,19 +123,21 @@
                 <!-- Signatory Group Presets -->
                 <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
                     <StackPanel Spacing="10">
-                        <TextBlock Text="Signatory Witness Group Presets (Col M)" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
-
-                        <TextBox Header="Preset Name" PlaceholderText="e.g., SFAT Core Witness Group" Text="{x:Bind ViewModel.NewPresetName, Mode=TwoWay}" />
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" Header="Initials (comma-separated)" PlaceholderText="JH, MM, AM, KM, OM, IR" Text="{x:Bind ViewModel.NewPresetInitials, Mode=TwoWay}" />
-                            <Button Grid.Column="1" Content="Add Preset" VerticalAlignment="Bottom" Command="{x:Bind ViewModel.AddSignatoryPresetCommand}" />
+                        <Grid>
+                            <TextBlock Text="Signatory Witness Group Presets (Col M)" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" VerticalAlignment="Center" />
+                            <Button
+                                Content="New Preset"
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                Padding="10,4"
+                                Command="{x:Bind ViewModel.CreateNewSignatoryPresetCommand}" />
                         </Grid>
 
-                        <ListView ItemsSource="{x:Bind ViewModel.SignatoryPresets, Mode=OneWay}" MaxHeight="200" SelectionMode="None">
+                        <ListView
+                            ItemsSource="{x:Bind ViewModel.SignatoryPresets, Mode=OneWay}"
+                            SelectedItem="{x:Bind ViewModel.SelectedSignatoryPreset, Mode=TwoWay}"
+                            MaxHeight="160"
+                            SelectionMode="Single">
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="models:SignatoryPreset">
                                     <Grid Padding="2,4">
@@ -152,6 +154,28 @@
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
+
+                        <TextBox
+                            Header="Preset Name"
+                            PlaceholderText="e.g., SFAT Core Witness Group"
+                            Text="{x:Bind ViewModel.EditPresetName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox
+                                Grid.Column="0"
+                                Header="Initials (comma-separated)"
+                                PlaceholderText="JH, MM, AM, KM, OM, IR"
+                                Text="{x:Bind ViewModel.EditPresetInitials, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button
+                                Grid.Column="1"
+                                Content="{x:Bind ViewModel.SignatoryPresetSaveLabel, Mode=OneWay}"
+                                VerticalAlignment="Bottom"
+                                Style="{StaticResource PrimaryActionButtonStyle}"
+                                Command="{x:Bind ViewModel.SaveSignatoryPresetCommand}" />
+                        </Grid>
                     </StackPanel>
                 </Border>
             </Grid>

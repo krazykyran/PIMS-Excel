@@ -44,8 +44,18 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     // Signatory presets management
     public ObservableCollection<SignatoryPreset> SignatoryPresets { get; } = [];
-    [ObservableProperty] private string _newPresetName = string.Empty;
-    [ObservableProperty] private string _newPresetInitials = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedSignatoryPreset))]
+    [NotifyPropertyChangedFor(nameof(SignatoryPresetSaveLabel))]
+    private SignatoryPreset? _selectedSignatoryPreset;
+
+    [ObservableProperty] private string _editPresetName = string.Empty;
+    [ObservableProperty] private string _editPresetInitials = string.Empty;
+
+    public bool HasSelectedSignatoryPreset => SelectedSignatoryPreset is not null;
+
+    public string SignatoryPresetSaveLabel =>
+        SelectedSignatoryPreset is { Id: > 0 } ? "Save Preset" : "Add Preset";
 
     // Wizard template manager
     public ObservableCollection<WizardTemplate> WizardTemplates { get; } = [];
@@ -64,6 +74,19 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnSelectedLookupFieldChanged(LookupField value)
     {
         _ = LoadLookupFieldAsync(value);
+    }
+
+    partial void OnSelectedSignatoryPresetChanged(SignatoryPreset? value)
+    {
+        if (value is null)
+        {
+            EditPresetName = string.Empty;
+            EditPresetInitials = string.Empty;
+            return;
+        }
+
+        EditPresetName = value.Name;
+        EditPresetInitials = value.Initials;
     }
 
     partial void OnSelectedTemplateChanged(WizardTemplate? value)
@@ -177,30 +200,54 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task AddSignatoryPresetAsync()
+    public void CreateNewSignatoryPreset()
     {
-        if (string.IsNullOrWhiteSpace(NewPresetName) || string.IsNullOrWhiteSpace(NewPresetInitials)) return;
+        SelectedSignatoryPreset = null;
+        EditPresetName = string.Empty;
+        EditPresetInitials = string.Empty;
+        _state.ShowStatus("Enter a preset name and initials, then click Add Preset.");
+    }
 
-        await _cache.SaveSignatoryPresetAsync(new SignatoryPreset
+    [RelayCommand]
+    public async Task SaveSignatoryPresetAsync()
+    {
+        if (string.IsNullOrWhiteSpace(EditPresetName) || string.IsNullOrWhiteSpace(EditPresetInitials))
         {
-            Name = NewPresetName.Trim(),
-            Initials = NewPresetInitials.Trim(),
-            DisplayOrder = SignatoryPresets.Count + 1
-        });
+            _state.ShowStatus("Enter both a preset name and comma-separated initials.", isError: true);
+            return;
+        }
 
-        NewPresetName = string.Empty;
-        NewPresetInitials = string.Empty;
-        await LoadPresetsAsync();
+        var preset = SelectedSignatoryPreset is { Id: > 0 }
+            ? SelectedSignatoryPreset
+            : new SignatoryPreset { DisplayOrder = SignatoryPresets.Count + 1 };
+
+        preset.Name = EditPresetName.Trim();
+        preset.Initials = EditPresetInitials.Trim();
+        if (preset.DisplayOrder <= 0)
+        {
+            preset.DisplayOrder = SignatoryPresets.Count + 1;
+        }
+
+        await _cache.SaveSignatoryPresetAsync(preset);
+        await LoadPresetsAsync(preferId: preset.Id);
         _state.NotifyDataChanged();
+        _state.ShowStatus($"Saved signatory preset '{preset.Name}'.");
     }
 
     [RelayCommand]
     public async Task DeleteSignatoryPresetAsync(SignatoryPreset? preset)
     {
         if (preset is null) return;
+        var name = preset.Name;
         await _cache.DeleteSignatoryPresetAsync(preset.Id);
+        if (SelectedSignatoryPreset?.Id == preset.Id)
+        {
+            SelectedSignatoryPreset = null;
+        }
+
         await LoadPresetsAsync();
         _state.NotifyDataChanged();
+        _state.ShowStatus($"Deleted signatory preset '{name}'.");
     }
 
     [RelayCommand]
@@ -310,14 +357,19 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    private async Task LoadPresetsAsync()
+    private async Task LoadPresetsAsync(int? preferId = null)
     {
+        var selectedId = preferId ?? SelectedSignatoryPreset?.Id;
         var presets = await _cache.GetSignatoryPresetsAsync();
         SignatoryPresets.Clear();
         foreach (var p in presets)
         {
             SignatoryPresets.Add(p);
         }
+
+        SelectedSignatoryPreset = selectedId is > 0
+            ? SignatoryPresets.FirstOrDefault(p => p.Id == selectedId.Value)
+            : null;
     }
 
     private async Task LoadTemplatesAsync(int? preferId = null)
