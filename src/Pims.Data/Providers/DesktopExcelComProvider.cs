@@ -480,6 +480,49 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
                                     ReleaseCom(completedCell);
                                 }
                             }
+
+                            // Multiline Details / Changes Made need WrapText + row AutoFit;
+                            // otherwise Excel keeps a single-line layout until the formula bar is edited.
+                            dynamic detailsCell = sheet.Range[$"H{targetRow}"];
+                            try
+                            {
+                                detailsCell.WrapText = true;
+                            }
+                            finally
+                            {
+                                ReleaseCom(detailsCell);
+                            }
+
+                            dynamic changesCell = sheet.Range[$"I{targetRow}"];
+                            try
+                            {
+                                changesCell.WrapText = true;
+                            }
+                            finally
+                            {
+                                ReleaseCom(changesCell);
+                            }
+
+                            if (ContainsExcelLineBreak(item.Details) || ContainsExcelLineBreak(item.ChangesMade))
+                            {
+                                dynamic fitAnchor = sheet.Range[$"A{targetRow}"];
+                                try
+                                {
+                                    dynamic entireRow = fitAnchor.EntireRow;
+                                    try
+                                    {
+                                        entireRow.AutoFit();
+                                    }
+                                    finally
+                                    {
+                                        ReleaseCom(entireRow);
+                                    }
+                                }
+                                finally
+                                {
+                                    ReleaseCom(fitAnchor);
+                                }
+                            }
                         });
 
                         var clone = item.Clone();
@@ -1429,6 +1472,9 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
             }
         }
     }
+
+    private static bool ContainsExcelLineBreak(string? value) =>
+        !string.IsNullOrEmpty(value) && (value.Contains('\n') || value.Contains('\r'));
 
     private static void EnsureWindows()
     {

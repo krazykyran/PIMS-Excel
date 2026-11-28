@@ -4,12 +4,14 @@ using Pims.App.Services;
 using Pims.App.ViewModels;
 using Pims.Core.Interfaces;
 using Pims.Data;
+using WinRT.Interop;
 
 namespace Pims.App;
 
 public partial class App : Application
 {
     private Window? _window;
+    private SingleInstanceGuard? _singleInstance;
 
     public static IServiceProvider Services { get; private set; } = null!;
     public static MainWindow MainWindowInstance { get; private set; } = null!;
@@ -17,6 +19,13 @@ public partial class App : Application
 
     public App()
     {
+        if (!SingleInstanceGuard.TryAcquire(out _singleInstance))
+        {
+            // Another PIMS is already running; it was signaled to activate.
+            Environment.Exit(0);
+            return;
+        }
+
         InitializeComponent();
         ConfigureServices();
     }
@@ -63,6 +72,18 @@ public partial class App : Application
             Services.GetService<IExcelSessionManager>());
         MainWindowInstance = mainWindow;
         _window = mainWindow;
+
+        _singleInstance?.SetActivateHandler(() =>
+        {
+            mainWindow.DispatcherQueue.TryEnqueue(() =>
+            {
+                var hwnd = WindowNative.GetWindowHandle(mainWindow);
+                NativeWindowActivation.BringToForeground(hwnd);
+                mainWindow.Activate();
+            });
+        });
+
+        mainWindow.Closed += (_, _) => _singleInstance?.Dispose();
         _window.Activate();
     }
 }
