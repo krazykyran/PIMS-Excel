@@ -113,9 +113,10 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBox
                                     Grid.Column="0"
-                                    Header="SharePoint Workbook Link (Sharing Link or Direct Path from Excel)"
-                                    PlaceholderText="https://org.sharepoint.com/:x:/s/... or https://org.sharepoint.com/sites/.../Software FAT NCR Items.xlsx"
-                                    Text="{x:Bind ViewModel.EditSharePointLinkUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    Header="SharePoint Workbook URL"
+                                    PlaceholderText="Sharing link or direct workbook URL / path from Excel"
+                                    Text="{x:Bind ViewModel.EditSharePointLinkUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    TextWrapping="Wrap" />
                                 <Button
                                     Grid.Column="1"
                                     Content="Detect Open Excel"
@@ -125,10 +126,32 @@
                             </Grid>
 
                             <TextBlock
-                                Text="Attaches to Desktop Excel automatically if the file is already open; otherwise launches a dedicated minimized Excel session using your existing Microsoft 365 login and preserves SharePoint AutoSave co-authoring."
+                                Text="Paste a sharing link or direct workbook URL, or Detect Open Excel. PIMS attaches if the file is already open; otherwise it launches Desktop Excel with your Microsoft 365 login (SharePoint AutoSave preserved)."
                                 FontSize="11"
                                 TextWrapping="Wrap"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                            <!-- Only when a silent-launch cache URL differs from the pasted link (e.g. :x:/ sharing link → direct .xlsx) -->
+                            <Grid
+                                ColumnSpacing="8"
+                                Visibility="{x:Bind ViewModel.HasDistinctResolvedWorkbookUrl, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox
+                                    Grid.Column="0"
+                                    Header="Cached direct launch URL (auto-captured; differs from the link above)"
+                                    Text="{x:Bind ViewModel.EditResolvedWorkbookUrl, Mode=OneWay}"
+                                    IsReadOnly="True"
+                                    TextWrapping="Wrap" />
+                                <Button
+                                    Grid.Column="1"
+                                    Content="Clear cache"
+                                    VerticalAlignment="Bottom"
+                                    ToolTipService.ToolTip="Clear the cached direct URL so the next Connect resolves from the SharePoint Workbook URL again"
+                                    Command="{x:Bind ViewModel.ClearResolvedUrlCommand}" />
+                            </Grid>
 
                             <!-- Detected Open Excel Workbooks Picker -->
                             <Border
@@ -157,26 +180,6 @@
                                     </ListView>
                                 </StackPanel>
                             </Border>
-
-                            <!-- Auto-Captured Direct URL (for silent minimized launches after first sharing-link open) -->
-                            <Grid
-                                ColumnSpacing="8"
-                                Visibility="{x:Bind ViewModel.EditResolvedWorkbookUrl, Mode=OneWay, Converter={StaticResource NullToVis}}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox
-                                    Grid.Column="0"
-                                    Header="Resolved Direct SharePoint URL (auto-captured for silent background launches)"
-                                    Text="{x:Bind ViewModel.EditResolvedWorkbookUrl, Mode=OneWay}"
-                                    IsReadOnly="True" />
-                                <Button
-                                    Grid.Column="1"
-                                    Content="Clear"
-                                    VerticalAlignment="Bottom"
-                                    Command="{x:Bind ViewModel.ClearResolvedUrlCommand}" />
-                            </Grid>
 
                             <StackPanel Orientation="Horizontal" Spacing="20">
                                 <CheckBox

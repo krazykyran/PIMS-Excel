@@ -82,6 +82,16 @@ public sealed partial class ConnectionsViewModel : ObservableObject
     public bool IsSqlSelected => EditProviderType == RemoteProviderType.SqlServer;
     public bool IsSqlCredentialsAuth => EditSqlAuthMode == SqlAuthMode.SqlCredentials;
 
+    /// <summary>
+    /// True when a silent-launch cache URL exists and differs from the user-facing SharePoint link.
+    /// </summary>
+    public bool HasDistinctResolvedWorkbookUrl =>
+        !string.IsNullOrWhiteSpace(EditResolvedWorkbookUrl) &&
+        !string.Equals(
+            EditResolvedWorkbookUrl.Trim(),
+            EditSharePointLinkUrl.Trim(),
+            StringComparison.OrdinalIgnoreCase);
+
     partial void OnEditProviderTypeChanged(RemoteProviderType value)
     {
         OnPropertyChanged(nameof(IsLocalExcelSelected));
@@ -94,6 +104,12 @@ public sealed partial class ConnectionsViewModel : ObservableObject
             _ = RefreshExcelSessionStatusAsync();
         }
     }
+
+    partial void OnEditSharePointLinkUrlChanged(string value) =>
+        OnPropertyChanged(nameof(HasDistinctResolvedWorkbookUrl));
+
+    partial void OnEditResolvedWorkbookUrlChanged(string value) =>
+        OnPropertyChanged(nameof(HasDistinctResolvedWorkbookUrl));
 
     partial void OnEditSqlAuthModeChanged(SqlAuthMode value)
     {
