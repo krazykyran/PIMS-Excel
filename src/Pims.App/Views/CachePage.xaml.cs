@@ -66,4 +66,12 @@ public sealed partial class CachePage : Page
             ViewModel.SelectedFilter = filter;
         }
     }
+
+    private void DiffSearch_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
+        {
+            ViewModel.SearchQuery = sender.Text;
+        }
+    }
 }

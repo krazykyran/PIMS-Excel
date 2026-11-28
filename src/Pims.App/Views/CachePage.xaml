@@ -164,6 +164,16 @@
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                             <Button
+                                Style="{StaticResource DangerActionButtonStyle}"
+                                Command="{x:Bind ViewModel.DiscardAllLocalCommand}"
+                                IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                                ToolTipService.ToolTip="Discard all pending local edits (new local items are deleted; modified items lose dirty flags)">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE74D;" FontSize="13" />
+                                    <TextBlock Text="Discard All Local" />
+                                </StackPanel>
+                            </Button>
+                            <Button
                                 Style="{StaticResource PushActionButtonStyle}"
                                 Command="{x:Bind ViewModel.PushAllCommand}"
                                 IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
@@ -183,16 +193,6 @@
                                     <TextBlock Text="Pull All" />
                                 </StackPanel>
                             </Button>
-                            <Button
-                                Style="{StaticResource DangerActionButtonStyle}"
-                                Command="{x:Bind ViewModel.DiscardAllLocalCommand}"
-                                IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
-                                ToolTipService.ToolTip="Discard all pending local edits (new local items are deleted; modified items lose dirty flags)">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon Glyph="&#xE74D;" FontSize="13" />
-                                    <TextBlock Text="Discard All Local" />
-                                </StackPanel>
-                            </Button>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -202,8 +202,8 @@
         <!-- Master / Detail -->
         <Grid Grid.Row="3" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.15*" MinWidth="360" />
-                <ColumnDefinition Width="1.4*" MinWidth="420" />
+                <ColumnDefinition Width="2*" MinWidth="360" />
+                <ColumnDefinition Width="3*" MinWidth="420" />
             </Grid.ColumnDefinitions>
 
             <!-- Left: Diff list -->
@@ -215,11 +215,27 @@
                     </Grid.RowDefinitions>
 
                     <Border Grid.Row="0" Background="{ThemeResource ToolbarSurfaceBrush}" BorderBrush="{ThemeResource CardStrongBorderBrush}" BorderThickness="0,0,0,1" Padding="12,10">
-                        <TextBlock FontSize="13" FontWeight="SemiBold">
-                            <Run Text="Differences (" />
-                            <Run Text="{x:Bind ViewModel.VisibleDiffCount, Mode=OneWay}" />
-                            <Run Text=")" />
-                        </TextBlock>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">
+                                <Run Text="Differences (" />
+                                <Run Text="{x:Bind ViewModel.VisibleDiffCount, Mode=OneWay}" />
+                                <Run Text=")" />
+                            </TextBlock>
+                            <AutoSuggestBox
+                                Grid.Column="1"
+                                FontSize="12"
+                                PlaceholderText="Search SFAT-NCR / Item No or section..."
+                                QueryIcon="Find"
+                                Text="{x:Bind ViewModel.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                TextChanged="DiffSearch_TextChanged"
+                                MinWidth="180"
+                                MaxWidth="360"
+                                HorizontalAlignment="Right" />
+                        </Grid>
                     </Border>
 
                     <ListView
@@ -229,92 +245,109 @@
                         IsItemClickEnabled="True"
                         ItemClick="DiffList_ItemClick"
                         SelectionMode="Single"
-                        Padding="8">
+                        Padding="8,6">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,4" />
+                                <Setter Property="MinHeight" Value="0" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="models:CacheDiffItem">
-                                <Border
-                                    Margin="0,0,0,8"
-                                    Padding="10"
-                                    CornerRadius="8"
-                                    BorderThickness="1"
-                                    BorderBrush="{ThemeResource CardStrongBorderBrush}"
-                                    Background="{ThemeResource SubtlePanelSurfaceBrush}">
-                                    <Grid RowSpacing="8">
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
+                                <Grid>
+                                    <!-- Base card -->
+                                    <Border
+                                        Padding="10,6"
+                                        CornerRadius="6"
+                                        BorderThickness="1"
+                                        BorderBrush="{ThemeResource CardStrongBorderBrush}"
+                                        Background="{ThemeResource SubtlePanelSurfaceBrush}">
+                                        <Grid ColumnSpacing="10" VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" MinWidth="120" MaxWidth="180" />
+                                            <ColumnDefinition Width="*" MinWidth="100" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
 
-                                        <Grid Grid.Row="0" ColumnSpacing="8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border
-                                                Grid.Column="0"
-                                                Background="{x:Bind Kind, Converter={StaticResource DiffKindBrush}}"
-                                                CornerRadius="12"
-                                                Padding="8,3"
-                                                VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                                    <FontIcon Glyph="{x:Bind DirectionGlyph}" FontSize="11" Foreground="White" />
-                                                    <TextBlock Text="{x:Bind DirectionLabel}" FontSize="11" FontWeight="SemiBold" Foreground="White" />
-                                                </StackPanel>
-                                            </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{x:Bind ItemNo}" FontWeight="Bold" FontSize="13" />
-                                                <TextBlock Text="{x:Bind Section}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </Grid>
+                                        <!-- Item No + Section (stacked) -->
+                                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                                            <TextBlock
+                                                Text="{x:Bind ItemNo}"
+                                                FontWeight="Bold"
+                                                FontSize="12"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                Text="{x:Bind Section}"
+                                                FontSize="11"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
 
+                                        <!-- Changed fields summary (wrap up to 2 lines) -->
                                         <TextBlock
-                                            Grid.Row="1"
+                                            Grid.Column="1"
                                             Text="{x:Bind ChangedFieldsSummary}"
                                             FontSize="11"
+                                            VerticalAlignment="Center"
                                             TextWrapping="Wrap"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            MaxLines="2"
+                                            TextTrimming="CharacterEllipsis"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            ToolTipService.ToolTip="{x:Bind ChangedFieldsSummary}" />
 
-                                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
+                                        <!-- Push / Pull (+ Discard when local dirty) -->
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                             <Button
                                                 Style="{StaticResource PushActionButtonStyle}"
-                                                Padding="10,4"
+                                                Padding="8,2"
+                                                MinWidth="0"
                                                 Tag="{x:Bind}"
                                                 Click="PushItem_Click"
                                                 Visibility="{x:Bind CanPush, Converter={StaticResource BoolToVis}}"
                                                 ToolTipService.ToolTip="Push this local item to the remote workbook / SQL">
-                                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                                    <FontIcon Glyph="&#xE898;" FontSize="11" />
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <FontIcon Glyph="&#xE898;" FontSize="10" />
                                                     <TextBlock Text="Push" FontSize="11" />
                                                 </StackPanel>
                                             </Button>
                                             <Button
                                                 Style="{StaticResource PullActionButtonStyle}"
-                                                Padding="10,4"
+                                                Padding="8,2"
+                                                MinWidth="0"
                                                 Tag="{x:Bind}"
                                                 Click="PullItem_Click"
                                                 Visibility="{x:Bind CanPull, Converter={StaticResource BoolToVis}}"
                                                 ToolTipService.ToolTip="Overwrite local cache with the remote version of this item">
-                                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                                    <FontIcon Glyph="&#xE896;" FontSize="11" />
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <FontIcon Glyph="&#xE896;" FontSize="10" />
                                                     <TextBlock Text="Pull" FontSize="11" />
                                                 </StackPanel>
                                             </Button>
                                             <Button
                                                 Style="{StaticResource DangerActionButtonStyle}"
-                                                Padding="10,4"
+                                                Padding="6,2"
+                                                MinWidth="0"
                                                 Tag="{x:Bind}"
                                                 Click="DiscardItem_Click"
                                                 Visibility="{x:Bind CanDiscardLocal, Converter={StaticResource BoolToVis}}"
                                                 ToolTipService.ToolTip="Discard local edits (delete if new, or revert to remote if available)">
-                                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                                    <FontIcon Glyph="&#xE74D;" FontSize="11" />
-                                                    <TextBlock Text="Discard" FontSize="11" />
-                                                </StackPanel>
+                                                <FontIcon Glyph="&#xE74D;" FontSize="10" />
                                             </Button>
                                         </StackPanel>
-                                    </Grid>
-                                </Border>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Selected: thicker accent border overlay -->
+                                    <Border
+                                        CornerRadius="6"
+                                        BorderThickness="2"
+                                        BorderBrush="#0F6CBD"
+                                        Background="Transparent"
+                                        IsHitTestVisible="False"
+                                        Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>

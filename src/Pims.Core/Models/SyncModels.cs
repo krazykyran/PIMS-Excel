@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
 namespace Pims.Core.Models;
 
 public enum SyncChangeType
@@ -63,14 +66,37 @@ public sealed record FieldDiffEntry(
     string RemoteValue,
     bool IsChanged);
 
-public sealed class CacheDiffItem
+public sealed class CacheDiffItem : INotifyPropertyChanged
 {
+    private bool _isSelected;
+
     public string ItemNo { get; set; } = string.Empty;
     public CacheDiffKind Kind { get; set; }
     public string Section { get; set; } = string.Empty;
     public NcrItem? LocalItem { get; set; }
     public NcrItem? RemoteItem { get; set; }
     public IReadOnlyList<FieldDiffEntry> FieldDiffs { get; set; } = [];
+
+    /// <summary>UI selection highlight for the Differences list card.</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value)
+            {
+                return;
+            }
+
+            _isSelected = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
     public int ChangedFieldCount => FieldDiffs.Count(f => f.IsChanged);
 

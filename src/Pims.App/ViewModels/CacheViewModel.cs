@@ -47,6 +47,7 @@ public sealed partial class CacheViewModel : ObservableObject
         [CacheDiffFilter.All, CacheDiffFilter.Push, CacheDiffFilter.Pull, CacheDiffFilter.Conflicts];
 
     [ObservableProperty] private CacheDiffFilter _selectedFilter = CacheDiffFilter.All;
+    [ObservableProperty] private string _searchQuery = string.Empty;
     [ObservableProperty] private CacheDiffItem? _selectedDiff;
     [ObservableProperty] private bool _hasSelection;
     [ObservableProperty] private bool _hasDiffs;
@@ -82,8 +83,12 @@ public sealed partial class CacheViewModel : ObservableObject
 
     partial void OnSelectedFilterChanged(CacheDiffFilter value) => ApplyFilter(preserveSelection: true);
 
+    partial void OnSearchQueryChanged(string value) => ApplyFilter(preserveSelection: true);
+
     partial void OnSelectedDiffChanged(CacheDiffItem? value)
     {
+        SyncCardSelectionHighlight(value);
+
         HasSelection = value is not null;
         SelectedItemNo = value?.ItemNo ?? string.Empty;
         SelectedDirectionLabel = value?.DirectionLabel ?? string.Empty;
@@ -109,6 +114,15 @@ public sealed partial class CacheViewModel : ObservableObject
         OnPropertyChanged(nameof(CanPushSelected));
         OnPropertyChanged(nameof(CanPullSelected));
         OnPropertyChanged(nameof(CanDiscardSelected));
+    }
+
+    private void SyncCardSelectionHighlight(CacheDiffItem? selected)
+    {
+        foreach (var item in VisibleDiffs)
+        {
+            item.IsSelected = selected is not null &&
+                              ReferenceEquals(item, selected);
+        }
     }
 
     partial void OnPushCountChanged(int value) => OnPropertyChanged(nameof(HasPushItems));
@@ -430,6 +444,7 @@ public sealed partial class CacheViewModel : ObservableObject
     private void ApplyFilter(bool preserveSelection, string? preferredItemNo = null)
     {
         var previousItemNo = preferredItemNo ?? (preserveSelection ? SelectedDiff?.ItemNo : null);
+        var search = SearchQuery.Trim();
 
         IEnumerable<CacheDiffItem> filtered = SelectedFilter switch
         {
@@ -438,6 +453,13 @@ public sealed partial class CacheViewModel : ObservableObject
             CacheDiffFilter.Conflicts => _allDiffs.Where(x => x.IsConflict),
             _ => _allDiffs
         };
+
+        if (!string.IsNullOrEmpty(search))
+        {
+            filtered = filtered.Where(x =>
+                x.ItemNo.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                x.Section.Contains(search, StringComparison.OrdinalIgnoreCase));
+        }
 
         VisibleDiffs.Clear();
         foreach (var item in filtered)
@@ -451,22 +473,31 @@ public sealed partial class CacheViewModel : ObservableObject
 
         if (IsEmptyState)
         {
-            EmptyStateTitle = SelectedFilter switch
+            if (!string.IsNullOrEmpty(search))
             {
-                CacheDiffFilter.Push => "No local changes waiting to push",
-                CacheDiffFilter.Pull => "No remote updates waiting to pull",
-                CacheDiffFilter.Conflicts => "No sync conflicts",
-                _ when RemoteCompared => "Local cache and remote are in sync",
-                _ => "No pending local edits"
-            };
-            EmptyStateDetail = SelectedFilter switch
+                EmptyStateTitle = "No matching differences";
+                EmptyStateDetail = $"No differences match '{search}'. Clear the search or switch filter.";
+            }
+            else
             {
-                CacheDiffFilter.All when !RemoteCompared =>
-                    "Connect from the title bar or Connections page first, then click Refresh Compare.",
-                CacheDiffFilter.All =>
-                    $"{InSyncCount} item(s) match. Local: {LocalCount} • Remote: {RemoteCount}.",
-                _ => "Switch filter or refresh the comparison."
-            };
+                EmptyStateTitle = SelectedFilter switch
+                {
+                    CacheDiffFilter.Push => "No local changes waiting to push",
+                    CacheDiffFilter.Pull => "No remote updates waiting to pull",
+                    CacheDiffFilter.Conflicts => "No sync conflicts",
+                    _ when RemoteCompared => "Local cache and remote are in sync",
+                    _ => "No pending local edits"
+                };
+                EmptyStateDetail = SelectedFilter switch
+                {
+                    CacheDiffFilter.All when !RemoteCompared =>
+                        "Connect from the title bar or Connections page first, then click Refresh Compare.",
+                    CacheDiffFilter.All =>
+                        $"{InSyncCount} item(s) match. Local: {LocalCount} • Remote: {RemoteCount}.",
+                    _ => "Switch filter or refresh the comparison."
+                };
+            }
+
             SelectedDiff = null;
             return;
         }
