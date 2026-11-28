@@ -10,11 +10,11 @@
 
             <!-- Product info (from assembly metadata) -->
             <Border Style="{StaticResource CardBorderStyle}">
-                <StackPanel Spacing="10">
+                <StackPanel Spacing="6">
                     <TextBlock Text="Product info" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
-                    <Grid ColumnSpacing="16" RowSpacing="8">
+                    <Grid ColumnSpacing="12" RowSpacing="3">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="100" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -22,19 +22,23 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Product" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{x:Bind ViewModel.ProductName, Mode=OneWay}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Product" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{x:Bind ViewModel.ProductName, Mode=OneWay}" FontSize="12" />
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Version" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.VersionText, Mode=OneWay}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Version" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.VersionText, Mode=OneWay}" FontSize="12" />
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Author" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.AuthorText, Mode=OneWay}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Author" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.AuthorText, Mode=OneWay}" FontSize="12" />
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Company" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.CompanyText, Mode=OneWay}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Contributors" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.ContributorsText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" />
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Company" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{x:Bind ViewModel.CompanyText, Mode=OneWay}" FontSize="12" />
                     </Grid>
                 </StackPanel>
             </Border>
@@ -88,6 +92,81 @@
                             Style="{StaticResource SecondaryActionButtonStyle}"
                             Command="{x:Bind ViewModel.OpenCacheFolderCommand}" />
                     </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Excel workbook contract (before SQLite schema) -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Excel Workbook Contract" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                    <TextBlock
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="PIMS syncs the CWSS1 Software FAT NCR register by fixed column positions. Keep the layout below stable — rearranging columns is the main way to break Connect / Sync / Cache Diff." />
+
+                    <Border
+                        Background="{ThemeResource SubtlePanelSurfaceBrush}"
+                        BorderBrush="{ThemeResource CardStrongBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="12,10">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Do not break these rules" FontWeight="SemiBold" FontSize="13" />
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.ExcelWorkbookRules, Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{x:Bind}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="SCADA sheet — columns A–M (fixed positions)" FontWeight="SemiBold" FontSize="13" />
+                    <TextBlock
+                        TextWrapping="Wrap"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Default sheet name SCADA · default header row 2 · data from row 3. Titles listed are the expected labels; PIMS reads/writes by column letter." />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.ScadaColumns, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ExcelColumnInfo">
+                                <Grid Margin="0,2" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="36" />
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{x:Bind Column}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Title}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Notes}" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="DropDown sheet — choice lists (fixed positions)" FontWeight="SemiBold" FontSize="13" Margin="0,6,0,0" />
+                    <TextBlock
+                        TextWrapping="Wrap"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Default sheet name DropDown. Column A is unused by PIMS. Lists can also be overridden in Settings." />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.DropDownColumns, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ExcelColumnInfo">
+                                <Grid Margin="0,2" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="36" />
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{x:Bind Column}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Title}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Notes}" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
 

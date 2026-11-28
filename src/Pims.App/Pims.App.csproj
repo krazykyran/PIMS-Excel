@@ -16,15 +16,17 @@
 
     <!-- Product identity (Windows file properties + About page) -->
     <Version>1.0.0</Version>
-    <Product>PIMS</Product>
+    <Product>PIMS - Project Issue Management System</Product>
     <AssemblyTitle>PIMS</AssemblyTitle>
     <Authors>Kyran McGlasson</Authors>
     <Company>SAFEgroup Automation Pty Ltd</Company>
+    <Contributors>Parth Shah; Ian Ribbins; Owen Myhill; Toby Dines</Contributors>
   </PropertyGroup>
 
-  <!-- Authors is NuGet-oriented; expose Author for AssemblyMetadata reflection -->
+  <!-- Authors/Contributors are MSBuild properties; expose for AssemblyMetadata reflection -->
   <ItemGroup>
     <AssemblyMetadata Include="Author" Value="$(Authors)" />
+    <AssemblyMetadata Include="Contributors" Value="$(Contributors)" />
   </ItemGroup>
 
   <ItemGroup>

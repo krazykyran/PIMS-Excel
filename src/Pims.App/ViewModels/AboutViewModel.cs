@@ -23,6 +23,13 @@ public sealed class SchemaTableInfo
     public string RelationshipNotes { get; init; } = string.Empty;
 }
 
+public sealed class ExcelColumnInfo
+{
+    public required string Column { get; init; }
+    public required string Title { get; init; }
+    public required string Notes { get; init; }
+}
+
 public sealed partial class AboutViewModel : ObservableObject
 {
     private readonly ILocalCacheRepository _cache;
@@ -33,11 +40,17 @@ public sealed partial class AboutViewModel : ObservableObject
         _cache = cache;
         _state = state;
         SchemaTables = BuildSchemaCatalogue();
+        ScadaColumns = BuildScadaColumnCatalogue();
+        DropDownColumns = BuildDropDownColumnCatalogue();
+        ExcelWorkbookRules = BuildExcelWorkbookRules();
         LoadProductIdentity();
         CachePath = App.LocalCacheDbPath;
     }
 
     public IReadOnlyList<SchemaTableInfo> SchemaTables { get; }
+    public IReadOnlyList<ExcelColumnInfo> ScadaColumns { get; }
+    public IReadOnlyList<ExcelColumnInfo> DropDownColumns { get; }
+    public IReadOnlyList<string> ExcelWorkbookRules { get; }
 
     public ObservableCollection<string> RelationshipNotes { get; } =
     [
@@ -51,6 +64,7 @@ public sealed partial class AboutViewModel : ObservableObject
     [ObservableProperty] private string _versionText = string.Empty;
     [ObservableProperty] private string _authorText = string.Empty;
     [ObservableProperty] private string _companyText = string.Empty;
+    [ObservableProperty] private string _contributorsText = string.Empty;
     [ObservableProperty] private string _cachePath = string.Empty;
     [ObservableProperty] private string _cacheSizeText = "—";
     [ObservableProperty] private string _cacheStatsText = "—";
@@ -128,6 +142,25 @@ public sealed partial class AboutViewModel : ObservableObject
 
         CompanyText = asm.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company
             ?? string.Empty;
+
+        var contributors = asm.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key == "Contributors")
+                ?.Value
+            ?? string.Empty;
+        ContributorsText = FormatContributors(contributors);
+    }
+
+    private static string FormatContributors(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return string.Empty;
+        }
+
+        var names = raw
+            .Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(n => n.Length > 0);
+        return string.Join(", ", names);
     }
 
     private static string ResolveVersion(Assembly asm)
@@ -141,6 +174,43 @@ public sealed partial class AboutViewModel : ObservableObject
 
         return asm.GetName().Version?.ToString() ?? "dev";
     }
+
+    private static IReadOnlyList<string> BuildExcelWorkbookRules() =>
+    [
+        "PIMS maps SCADA data by fixed column letters A–M (positions 1–13), not by reading header titles. Inserting, deleting, or reordering columns inside A–M will mis-map fields and can corrupt sync.",
+        "Renaming header titles alone usually does not break Connect/Sync today (headers are not validated by name), but keep the standard titles so operators and audits stay aligned with this contract.",
+        "Do not move NCR fields past column M. Content in column N and beyond is ignored for register sync.",
+        "Default sheets are SCADA (register) and DropDown (choice lists). Names are configurable per connection profile — if you rename a sheet in Excel, update Connections to match.",
+        "Default header row is 2 (data starts on row 3). Changing that in Excel without updating the connection profile Header Row setting will skip or mis-read rows.",
+        "Blank spacer rows (no Item No, Details, or Section) are skipped. Item numbers should stay unique (typically SFAT-NCR-xxx).",
+        "DropDown choice lists are also position-based (columns B–F). Keep those columns in place or PIMS will load the wrong lists into Category / Type / Priority / orgs / Witnessed Status."
+    ];
+
+    private static IReadOnlyList<ExcelColumnInfo> BuildScadaColumnCatalogue() =>
+    [
+        new() { Column = "A", Title = "Item No.", Notes = "Unique id (e.g. SFAT-NCR-100). Primary key for sync match." },
+        new() { Column = "B", Title = "Date", Notes = "Date raised (dd/MM/yyyy preferred)." },
+        new() { Column = "C", Title = "Category", Notes = "From DropDown (e.g. PLC / SCADA, FS, PEFD, Other)." },
+        new() { Column = "D", Title = "Type", Notes = "From DropDown (NC, CR, Note, SAT)." },
+        new() { Column = "E", Title = "Responsible", Notes = "From DropDown org list." },
+        new() { Column = "F", Title = "Priority", Notes = "From DropDown (High, Medium, Low, TBD)." },
+        new() { Column = "G", Title = "Section", Notes = "Plant section text (free / known values)." },
+        new() { Column = "H", Title = "NC / CR Details", Notes = "Issue narrative." },
+        new() { Column = "I", Title = "Changes Made", Notes = "Change / witness log." },
+        new() { Column = "J", Title = "To be Actioned By", Notes = "From DropDown org list (same source as Responsible)." },
+        new() { Column = "K", Title = "Witnessed Status", Notes = "From DropDown (Not Ready, Ready, Witnessed, …)." },
+        new() { Column = "L", Title = "Completed Date", Notes = "Completion date (dd/MM/yyyy preferred)." },
+        new() { Column = "M", Title = "Signed", Notes = "Newline-delimited signatory initials." }
+    ];
+
+    private static IReadOnlyList<ExcelColumnInfo> BuildDropDownColumnCatalogue() =>
+    [
+        new() { Column = "B", Title = "Type", Notes = "Feeds Type (SCADA Col D)." },
+        new() { Column = "C", Title = "Priority", Notes = "Feeds Priority (SCADA Col F)." },
+        new() { Column = "D", Title = "Category", Notes = "Feeds Category (SCADA Col C)." },
+        new() { Column = "E", Title = "Responsible / Action By", Notes = "Same list feeds Responsible (Col E) and To be Actioned By (Col J)." },
+        new() { Column = "F", Title = "Witnessed Status", Notes = "Feeds Witnessed Status (SCADA Col K)." }
+    ];
 
     private static IReadOnlyList<SchemaTableInfo> BuildSchemaCatalogue() =>
     [
