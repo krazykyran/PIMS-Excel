@@ -70,16 +70,18 @@
         <Setter Property="Margin" Value="0,0,0,2" />
     </Style>
 
-    <Style x:Key="CompactComboBoxStyle" TargetType="ComboBox">
+    <Style x:Key="CompactTextBoxStyle" TargetType="TextBox">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="Padding" Value="8,4,8,4" />
     </Style>
 
-    <Style x:Key="CompactTextBoxStyle" TargetType="TextBox">
+    <Style x:Key="CompactComboBoxStyle" TargetType="ComboBox">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="Padding" Value="8,4,8,4" />
+        <!-- Editable ComboBox focus uses an inner TextBox; keep it at the same compact size. -->
+        <Setter Property="TextBoxStyle" Value="{StaticResource CompactTextBoxStyle}" />
     </Style>
 
     <Style x:Key="CompactButtonStyle" TargetType="Button">

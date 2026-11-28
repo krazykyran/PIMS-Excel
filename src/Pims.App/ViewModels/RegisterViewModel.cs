@@ -230,6 +230,7 @@ public sealed partial class RegisterViewModel : ObservableObject
             SelectedFilterOwner = FilterOwners.Contains(prevOwner) ? prevOwner : "(All)";
             SelectedFilterStatus = FilterStatuses.Contains(prevStatus) ? prevStatus : "(All)";
             SelectedFilterSection = FilterSections.Contains(prevSec) ? prevSec : "(All)";
+            EnsureSectionChoice(prevEditSec);
             EditSection = prevEditSec;
 
             // Wizard templates
@@ -659,7 +660,9 @@ public sealed partial class RegisterViewModel : ObservableObject
             EditType = item.Type;
             EditResponsible = item.Responsible;
             EditPriority = item.Priority;
-            EditSection = item.Section;
+            // Editable ComboBox Text often fails to paint on first load unless the value is also a SelectedItem.
+            EnsureSectionChoice(item.Section);
+            EditSection = item.Section ?? string.Empty;
             EditDetails = item.Details;
             EditChangesMade = item.ChangesMade;
             EditToBeActionedBy = item.ToBeActionedBy;
@@ -672,11 +675,55 @@ public sealed partial class RegisterViewModel : ObservableObject
             EditRowMetaText = $"{rowStr}{dirtyStr}";
             HasUnsavedEditorEdits = false;
             RefreshSignatoryChipsSelection();
+            ScheduleEditableSectionRefresh(EditSection);
         }
         finally
         {
             _suppressEditorSideEffects = false;
         }
+    }
+
+    private void EnsureSectionChoice(string? section)
+    {
+        if (string.IsNullOrWhiteSpace(section))
+        {
+            return;
+        }
+
+        if (!KnownSections.Any(s => string.Equals(s, section, StringComparison.OrdinalIgnoreCase)))
+        {
+            KnownSections.Add(section.Trim());
+        }
+    }
+
+    private void ScheduleEditableSectionRefresh(string section)
+    {
+        // WinUI editable ComboBox can ignore the initial Text binding until nudged after layout.
+        if (string.IsNullOrEmpty(section))
+        {
+            return;
+        }
+
+        var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        dispatcher?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (!string.Equals(EditSection, section, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _suppressEditorSideEffects = true;
+            try
+            {
+                EnsureSectionChoice(section);
+                EditSection = string.Empty;
+                EditSection = section;
+            }
+            finally
+            {
+                _suppressEditorSideEffects = false;
+            }
+        });
     }
 
     private NcrItem BuildDraftFromEditor()
