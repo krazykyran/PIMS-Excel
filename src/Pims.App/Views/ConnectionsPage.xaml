@@ -11,15 +11,16 @@
                 <TextBlock Text="Connections &amp; Offline Sync" FontSize="24" FontWeight="SemiBold" />
                 <TextBlock
                     Text="Configure Local / OneDrive Excel, SharePoint via Desktop Excel (zero Entra ID App Registration required), or Local / Cloud SQL databases while keeping your offline SQLite cache fast and resilient."
+                    FontSize="12"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     TextWrapping="Wrap" />
             </StackPanel>
 
-            <!-- Top Split: Profiles List + Profile Editor -->
+            <!-- Top Split: Profiles List (~25%) + Profile Editor (~75%) -->
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="290" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1*" MinWidth="300" />
+                    <ColumnDefinition Width="3*" />
                 </Grid.ColumnDefinitions>
 
                 <!-- Saved Profiles List -->
@@ -30,7 +31,7 @@
                             <Button
                                 HorizontalAlignment="Right"
                                 Content="+ Add"
-                                Padding="10,4"
+                                Style="{StaticResource CompactButtonStyle}"
                                 Command="{x:Bind ViewModel.CreateNewProfileCommand}" />
                         </Grid>
 
@@ -43,7 +44,7 @@
                                 <DataTemplate x:DataType="models:ConnectionProfile">
                                     <StackPanel Padding="4,6" Spacing="2">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{x:Bind Name}" FontSize="12" FontWeight="SemiBold" />
                                             <Border
                                                 CornerRadius="8"
                                                 Padding="6,1"
@@ -73,16 +74,21 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="250" />
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" Header="Profile Name" Text="{x:Bind ViewModel.EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox
+                                Grid.Column="0"
+                                Style="{StaticResource CompactTextBoxStyle}"
+                                Header="Profile Name"
+                                Text="{x:Bind ViewModel.EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <ComboBox
                                 Grid.Column="1"
+                                Style="{StaticResource CompactComboBoxStyle}"
                                 Header="Data Provider"
                                 HorizontalAlignment="Stretch"
                                 ItemsSource="{x:Bind ViewModel.ProviderTypes}"
                                 SelectedItem="{x:Bind ViewModel.EditProviderType, Mode=TwoWay}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:RemoteProviderType">
-                                        <TextBlock Text="{x:Bind Converter={StaticResource ProviderLabel}}" />
+                                        <TextBlock Text="{x:Bind Converter={StaticResource ProviderLabel}}" FontSize="12" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
@@ -97,10 +103,16 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBox
                                     Grid.Column="0"
+                                    Style="{StaticResource CompactTextBoxStyle}"
                                     Header="Local / OneDrive Excel File (.xlsx)"
                                     PlaceholderText="C:\Users\...\Software FAT NCR Items.xlsx"
                                     Text="{x:Bind ViewModel.EditLocalFilePath, Mode=TwoWay}" />
-                                <Button Grid.Column="1" Content="Browse..." VerticalAlignment="Bottom" Click="BrowseExcel_Click" />
+                                <Button
+                                    Grid.Column="1"
+                                    Content="Browse..."
+                                    Style="{StaticResource CompactButtonStyle}"
+                                    VerticalAlignment="Bottom"
+                                    Click="BrowseExcel_Click" />
                             </Grid>
                         </StackPanel>
 
@@ -113,6 +125,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBox
                                     Grid.Column="0"
+                                    Style="{StaticResource CompactTextBoxStyle}"
                                     Header="SharePoint Workbook URL"
                                     PlaceholderText="Sharing link or direct workbook URL / path from Excel"
                                     Text="{x:Bind ViewModel.EditSharePointLinkUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -120,6 +133,7 @@
                                 <Button
                                     Grid.Column="1"
                                     Content="Detect Open Excel"
+                                    Style="{StaticResource CompactButtonStyle}"
                                     ToolTipService.ToolTip="Scan running Desktop Excel windows and pick an already-open SharePoint workbook"
                                     VerticalAlignment="Bottom"
                                     Command="{x:Bind ViewModel.DetectOpenExcelWorkbooksCommand}" />
@@ -141,6 +155,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBox
                                     Grid.Column="0"
+                                    Style="{StaticResource CompactTextBoxStyle}"
                                     Header="Cached direct launch URL (auto-captured; differs from the link above)"
                                     Text="{x:Bind ViewModel.EditResolvedWorkbookUrl, Mode=OneWay}"
                                     IsReadOnly="True"
@@ -148,6 +163,7 @@
                                 <Button
                                     Grid.Column="1"
                                     Content="Clear cache"
+                                    Style="{StaticResource CompactButtonStyle}"
                                     VerticalAlignment="Bottom"
                                     ToolTipService.ToolTip="Clear the cached direct URL so the next Connect resolves from the SharePoint Workbook URL again"
                                     Command="{x:Bind ViewModel.ClearResolvedUrlCommand}" />
@@ -184,9 +200,11 @@
                             <StackPanel Orientation="Horizontal" Spacing="20">
                                 <CheckBox
                                     Content="Run background Excel minimized when launched by PIMS"
+                                    FontSize="12"
                                     IsChecked="{x:Bind ViewModel.EditRunExcelMinimized, Mode=TwoWay}" />
                                 <CheckBox
                                     Content="Keep background Excel session warm while PIMS is open"
+                                    FontSize="12"
                                     IsChecked="{x:Bind ViewModel.EditKeepExcelSessionOpen, Mode=TwoWay}" />
                             </StackPanel>
 
@@ -210,13 +228,14 @@
                                     <Button
                                         Grid.Column="1"
                                         Content="Check Status"
+                                        Style="{StaticResource CompactButtonStyle}"
                                         VerticalAlignment="Center"
                                         Command="{x:Bind ViewModel.RefreshExcelSessionStatusCommand}" />
                                     <Button
                                         Grid.Column="2"
                                         Content="Disconnect"
+                                        Style="{StaticResource CompactButtonStyle}"
                                         VerticalAlignment="Center"
-                                        Style="{StaticResource SecondaryActionButtonStyle}"
                                         ToolTipService.ToolTip="Detach PIMS from Excel without quitting — Excel is left running. Click Connect to attach again."
                                         IsEnabled="{x:Bind ViewModel.CanDisconnectExcel, Mode=OneWay}"
                                         Command="{x:Bind ViewModel.DisconnectExcelCommand}" />
@@ -231,9 +250,24 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="120" />
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" Header="Issue Worksheet" Text="{x:Bind ViewModel.EditWorksheetName, Mode=TwoWay}" />
-                            <TextBox Grid.Column="1" Header="DropDown Worksheet" Text="{x:Bind ViewModel.EditDropdownWorksheetName, Mode=TwoWay}" />
-                            <NumberBox Grid.Column="2" Header="Header Row" Value="{x:Bind ViewModel.EditHeaderRow, Mode=TwoWay}" Minimum="1" Maximum="20" />
+                            <TextBox
+                                Grid.Column="0"
+                                Style="{StaticResource CompactTextBoxStyle}"
+                                Header="Issue Worksheet"
+                                Text="{x:Bind ViewModel.EditWorksheetName, Mode=TwoWay}" />
+                            <TextBox
+                                Grid.Column="1"
+                                Style="{StaticResource CompactTextBoxStyle}"
+                                Header="DropDown Worksheet"
+                                Text="{x:Bind ViewModel.EditDropdownWorksheetName, Mode=TwoWay}" />
+                            <NumberBox
+                                Grid.Column="2"
+                                Header="Header Row"
+                                FontSize="12"
+                                MinHeight="28"
+                                Value="{x:Bind ViewModel.EditHeaderRow, Mode=TwoWay}"
+                                Minimum="1"
+                                Maximum="20" />
                         </Grid>
 
                         <!-- Local or Cloud SQL Panel -->
@@ -244,9 +278,24 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="200" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox Grid.Column="0" Header="SQL Server / Azure SQL Host" PlaceholderText="myserver.database.windows.net or (localdb)\MSSQLLocalDB" Text="{x:Bind ViewModel.EditSqlServer, Mode=TwoWay}" />
-                                <TextBox Grid.Column="1" Header="Database Name" Text="{x:Bind ViewModel.EditSqlDatabase, Mode=TwoWay}" />
-                                <ComboBox Grid.Column="2" Header="Authentication" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.SqlAuthModes}" SelectedItem="{x:Bind ViewModel.EditSqlAuthMode, Mode=TwoWay}" />
+                                <TextBox
+                                    Grid.Column="0"
+                                    Style="{StaticResource CompactTextBoxStyle}"
+                                    Header="SQL Server / Azure SQL Host"
+                                    PlaceholderText="myserver.database.windows.net or (localdb)\MSSQLLocalDB"
+                                    Text="{x:Bind ViewModel.EditSqlServer, Mode=TwoWay}" />
+                                <TextBox
+                                    Grid.Column="1"
+                                    Style="{StaticResource CompactTextBoxStyle}"
+                                    Header="Database Name"
+                                    Text="{x:Bind ViewModel.EditSqlDatabase, Mode=TwoWay}" />
+                                <ComboBox
+                                    Grid.Column="2"
+                                    Style="{StaticResource CompactComboBoxStyle}"
+                                    Header="Authentication"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{x:Bind ViewModel.SqlAuthModes}"
+                                    SelectedItem="{x:Bind ViewModel.EditSqlAuthMode, Mode=TwoWay}" />
                             </Grid>
 
                             <Grid ColumnSpacing="10" Visibility="{x:Bind ViewModel.IsSqlCredentialsAuth, Mode=OneWay, Converter={StaticResource BoolToVis}}">
@@ -254,44 +303,56 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox Grid.Column="0" Header="SQL Username" Text="{x:Bind ViewModel.EditSqlUsername, Mode=TwoWay}" />
-                                <PasswordBox Grid.Column="1" Header="SQL Password" Password="{x:Bind ViewModel.EditSqlPassword, Mode=TwoWay}" />
+                                <TextBox
+                                    Grid.Column="0"
+                                    Style="{StaticResource CompactTextBoxStyle}"
+                                    Header="SQL Username"
+                                    Text="{x:Bind ViewModel.EditSqlUsername, Mode=TwoWay}" />
+                                <PasswordBox
+                                    Grid.Column="1"
+                                    Header="SQL Password"
+                                    FontSize="12"
+                                    MinHeight="28"
+                                    Password="{x:Bind ViewModel.EditSqlPassword, Mode=TwoWay}" />
                             </Grid>
 
-                            <CheckBox Content="Trust Server Certificate (useful for local SQL Server instances)" IsChecked="{x:Bind ViewModel.EditSqlTrustCert, Mode=TwoWay}" />
+                            <CheckBox
+                                Content="Trust Server Certificate (useful for local SQL Server instances)"
+                                FontSize="12"
+                                IsChecked="{x:Bind ViewModel.EditSqlTrustCert, Mode=TwoWay}" />
                         </StackPanel>
 
                         <!-- Action Buttons -->
                         <Border Background="{ThemeResource ToolbarSurfaceBrush}" BorderBrush="{ThemeResource CardStrongBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,4,0,0">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Command="{x:Bind ViewModel.SaveProfileCommand}">
+                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,4" Command="{x:Bind ViewModel.SaveProfileCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon Glyph="&#xE74E;" FontSize="13" />
-                                        <TextBlock Text="Save Profile" />
+                                        <FontIcon Glyph="&#xE74E;" FontSize="12" />
+                                        <TextBlock Text="Save Profile" FontSize="12" />
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource PrimaryActionButtonStyle}" Command="{x:Bind ViewModel.SetActiveProfileCommand}">
+                                <Button Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,4" Command="{x:Bind ViewModel.SetActiveProfileCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon Glyph="&#xE73E;" FontSize="13" />
-                                        <TextBlock Text="Set Active" />
+                                        <FontIcon Glyph="&#xE73E;" FontSize="12" />
+                                        <TextBlock Text="Set Active" FontSize="12" />
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Command="{x:Bind ViewModel.TestConnectionCommand}">
+                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,4" Command="{x:Bind ViewModel.TestConnectionCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon Glyph="&#xE9D9;" FontSize="13" />
-                                        <TextBlock Text="Test" />
+                                        <FontIcon Glyph="&#xE9D9;" FontSize="12" />
+                                        <TextBlock Text="Test" FontSize="12" />
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Command="{x:Bind ViewModel.MigrateCacheToSelectedProfileCommand}" ToolTipService.ToolTip="Copy all cached NCR items and dropdown lookups into this target while keeping offline SQLite caching">
+                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,4" Command="{x:Bind ViewModel.MigrateCacheToSelectedProfileCommand}" ToolTipService.ToolTip="Copy all cached NCR items and dropdown lookups into this target while keeping offline SQLite caching">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon Glyph="&#xE8AB;" FontSize="13" />
-                                        <TextBlock Text="Migrate" />
+                                        <FontIcon Glyph="&#xE8AB;" FontSize="12" />
+                                        <TextBlock Text="Migrate" FontSize="12" />
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource DangerActionButtonStyle}" Command="{x:Bind ViewModel.DeleteProfileCommand}">
+                                <Button Style="{StaticResource DangerActionButtonStyle}" Padding="10,4" Command="{x:Bind ViewModel.DeleteProfileCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon Glyph="&#xE74D;" FontSize="13" />
-                                        <TextBlock Text="Delete" />
+                                        <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                                        <TextBlock Text="Delete" FontSize="12" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -318,31 +379,31 @@
 
                     <Border
                         Grid.Column="0"
-                        Width="44"
-                        Height="44"
-                        CornerRadius="22"
+                        Width="40"
+                        Height="40"
+                        CornerRadius="20"
                         Background="#0F6CBD"
                         VerticalAlignment="Center">
-                        <FontIcon Glyph="&#xE81C;" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <FontIcon Glyph="&#xE81C;" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
 
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Local SQLite Offline Cache" FontSize="14" FontWeight="SemiBold" />
-                        <TextBlock Text="{x:Bind ViewModel.CacheStatsText, Mode=OneWay}" FontSize="13" />
+                        <TextBlock Text="Local SQLite Offline Cache" FontSize="13" FontWeight="SemiBold" />
+                        <TextBlock Text="{x:Bind ViewModel.CacheStatsText, Mode=OneWay}" FontSize="12" />
                         <TextBlock Text="{x:Bind ViewModel.CacheFilePath, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button Style="{StaticResource PrimaryActionButtonStyle}" Command="{x:Bind ViewModel.OpenCacheDiffCommand}">
+                        <Button Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,4" Command="{x:Bind ViewModel.OpenCacheDiffCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE8A5;" FontSize="13" />
-                                <TextBlock Text="Open Cache Diff" />
+                                <FontIcon Glyph="&#xE8A5;" FontSize="12" />
+                                <TextBlock Text="Open Cache Diff" FontSize="12" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource DangerActionButtonStyle}" Command="{x:Bind ViewModel.DiscardAllPendingCommand}">
+                        <Button Style="{StaticResource DangerActionButtonStyle}" Padding="10,4" Command="{x:Bind ViewModel.DiscardAllPendingCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE74D;" FontSize="13" />
-                                <TextBlock Text="Discard Pending" />
+                                <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                                <TextBlock Text="Discard Pending" FontSize="12" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
