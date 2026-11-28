@@ -48,6 +48,10 @@ public sealed class ConnectionProfile
     public DateTime? LastSyncedUtc { get; set; }
 }
 
+/// <summary>
+/// Legacy SQLite singleton row. Runtime preferences now live in
+/// %LocalAppData%\Pims\appsettings.json; this entity remains for one-time migration.
+/// </summary>
 public sealed class UserPreferences
 {
     public int Id { get; set; } = 1;

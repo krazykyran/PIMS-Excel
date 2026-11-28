@@ -197,7 +197,7 @@
                             <TextBlock FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
                                        Text="ConnectionProfiles (IsActive)  →  remote for Connect / Sync / Cache Diff" />
                             <TextBlock FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
-                                       Text="UserPreferences  →  singleton app defaults" />
+                                       Text="appsettings.json  →  app defaults + window placement (UserPreferences SQL is legacy)" />
                         </StackPanel>
                     </Border>
 

@@ -23,11 +23,16 @@ public sealed class RegisterViewSessionState
 public sealed partial class AppStateService : ObservableObject
 {
     private readonly ILocalCacheRepository _cache;
+    private readonly AppSettingsStore _appSettings;
     private readonly IExcelSessionManager? _excelSessions;
 
-    public AppStateService(ILocalCacheRepository cache, IExcelSessionManager? excelSessions = null)
+    public AppStateService(
+        ILocalCacheRepository cache,
+        AppSettingsStore appSettings,
+        IExcelSessionManager? excelSessions = null)
     {
         _cache = cache;
+        _appSettings = appSettings;
         _excelSessions = excelSessions;
     }
 
@@ -35,7 +40,7 @@ public sealed partial class AppStateService : ObservableObject
     private ConnectionProfile? _activeProfile;
 
     [ObservableProperty]
-    private UserPreferences _preferences = new();
+    private AppSettings _preferences = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPendingChanges))]
@@ -130,7 +135,7 @@ public sealed partial class AppStateService : ObservableObject
     public async Task RefreshHeaderStateAsync()
     {
         ActiveProfile = await _cache.GetActiveConnectionProfileAsync();
-        Preferences = await _cache.GetUserPreferencesAsync();
+        Preferences = _appSettings.Current;
         var pending = await _cache.GetPendingChangesAsync();
         var all = await _cache.GetAllItemsAsync();
 

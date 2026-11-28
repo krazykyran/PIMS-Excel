@@ -322,15 +322,15 @@ public sealed partial class AboutViewModel : ObservableObject
         },
         new SchemaTableInfo
         {
-            Name = "UserPreferences",
-            Purpose = "Singleton personal defaults (initials, theme, startup page, date format, wizard behaviour).",
-            KeysAndIndexes = "PK Id (typically Id = 1)",
+            Name = "UserPreferences (legacy)",
+            Purpose = "Deprecated SQLite singleton. Active settings are in %LocalAppData%\\Pims\\appsettings.json (migrated once on upgrade).",
+            KeysAndIndexes = "PK Id (typically Id = 1) — read only for migration",
             Columns =
             [
                 new() { Name = "Id", Description = "Primary key" },
-                new() { Name = "UserInitials / DisplayName", Description = "Operator identity" },
-                new() { Name = "DateFormat / Theme / StartupPage", Description = "UI preferences" },
-                new() { Name = "StrictDropdownEnforcement / AutoFillCompletedDateOnWitnessed / ItemNoPrefix", Description = "Editor behaviour" }
+                new() { Name = "UserInitials / DisplayName", Description = "Operator identity (migrated to appsettings.json)" },
+                new() { Name = "DateFormat / Theme / StartupPage", Description = "UI preferences (migrated to appsettings.json)" },
+                new() { Name = "StrictDropdownEnforcement / AutoFillCompletedDateOnWitnessed / ItemNoPrefix", Description = "Editor behaviour (migrated to appsettings.json)" }
             ]
         }
     ];

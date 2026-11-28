@@ -12,15 +12,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ILocalCacheRepository _cache;
     private readonly IRemoteDataProviderFactory _providerFactory;
     private readonly AppStateService _state;
+    private readonly AppSettingsStore _appSettings;
 
     public SettingsViewModel(
         ILocalCacheRepository cache,
         IRemoteDataProviderFactory providerFactory,
-        AppStateService state)
+        AppStateService state,
+        AppSettingsStore appSettings)
     {
         _cache = cache;
         _providerFactory = providerFactory;
         _state = state;
+        _appSettings = appSettings;
     }
 
     // User preferences
@@ -105,7 +108,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var prefs = await _cache.GetUserPreferencesAsync();
+        var prefs = _appSettings.Current;
         UserInitials = prefs.UserInitials;
         DisplayName = prefs.DisplayName;
         DateFormat = prefs.DateFormat;
@@ -123,23 +126,19 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     public async Task SavePreferencesAsync()
     {
-        var prefs = new UserPreferences
-        {
-            Id = 1,
-            UserInitials = string.IsNullOrWhiteSpace(UserInitials) ? "KM" : UserInitials.Trim().ToUpperInvariant(),
-            DisplayName = DisplayName.Trim(),
-            DateFormat = string.IsNullOrWhiteSpace(DateFormat) ? "dd/MM/yyyy" : DateFormat.Trim(),
-            ItemNoPrefix = string.IsNullOrWhiteSpace(ItemNoPrefix) ? "SFAT-NCR-" : ItemNoPrefix.Trim(),
-            StartupPage = StartupPage,
-            Theme = SelectedTheme,
-            StrictDropdownEnforcement = StrictDropdownEnforcement,
-            AutoFillCompletedDateOnWitnessed = AutoFillCompletedDateOnWitnessed
-        };
+        await _appSettings.SavePreferencesAsync(
+            UserInitials,
+            DisplayName,
+            DateFormat,
+            ItemNoPrefix,
+            StartupPage,
+            SelectedTheme,
+            StrictDropdownEnforcement,
+            AutoFillCompletedDateOnWitnessed);
 
-        await _cache.SaveUserPreferencesAsync(prefs);
         await _state.RefreshHeaderStateAsync();
         _state.NotifyThemeChanged(SelectedTheme);
-        _state.ShowStatus("Saved user preferences.");
+        _state.ShowStatus("Saved application settings.");
     }
 
     [RelayCommand]

@@ -17,6 +17,7 @@ public sealed partial class MainWindow : Window
 
     public MainViewModel ViewModel { get; }
     private readonly AppStateService _state;
+    private readonly AppSettingsStore _appSettings;
     private readonly IExcelSessionManager? _excelSessions;
 
     public Visibility VisibleIf(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
@@ -25,10 +26,15 @@ public sealed partial class MainWindow : Window
         ? StatusErrorBrush
         : (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
 
-    public MainWindow(MainViewModel viewModel, AppStateService state, IExcelSessionManager? excelSessions = null)
+    public MainWindow(
+        MainViewModel viewModel,
+        AppStateService state,
+        AppSettingsStore appSettings,
+        IExcelSessionManager? excelSessions = null)
     {
         ViewModel = viewModel;
         _state = state;
+        _appSettings = appSettings;
         _excelSessions = excelSessions;
 
         InitializeComponent();
@@ -44,6 +50,8 @@ public sealed partial class MainWindow : Window
             AppWindow.SetIcon(iconPath);
         }
 
+        _appSettings.RestoreWindow(this);
+
         _state.NavigateToRegisterRequested += State_NavigateToRegisterRequested;
         _state.NavigateToCacheRequested += State_NavigateToCacheRequested;
         _state.ThemeChangeRequested += State_ThemeChangeRequested;
@@ -56,6 +64,8 @@ public sealed partial class MainWindow : Window
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
+        _appSettings.SaveWindow(this);
+
         try
         {
             // Never block forever on Excel COM Quit/Save during app exit (SharePoint AutoSave can hang).

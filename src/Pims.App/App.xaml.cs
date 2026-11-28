@@ -32,6 +32,7 @@ public partial class App : Application
         var services = new ServiceCollection();
         services.AddPimsData(LocalCacheDbPath);
 
+        services.AddSingleton<AppSettingsStore>();
         services.AddSingleton<AppStateService>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<DashboardViewModel>();
@@ -49,12 +50,16 @@ public partial class App : Application
         var cache = Services.GetRequiredService<ILocalCacheRepository>();
         await cache.InitializeAsync();
 
+        var appSettings = Services.GetRequiredService<AppSettingsStore>();
+        await appSettings.LoadAsync(cache);
+
         var state = Services.GetRequiredService<AppStateService>();
         await state.RefreshHeaderStateAsync();
 
         var mainWindow = new MainWindow(
             Services.GetRequiredService<MainViewModel>(),
             state,
+            appSettings,
             Services.GetService<IExcelSessionManager>());
         MainWindowInstance = mainWindow;
         _window = mainWindow;
