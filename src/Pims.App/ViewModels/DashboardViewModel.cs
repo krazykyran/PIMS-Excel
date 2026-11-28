@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiveChartsCore;
+using LiveChartsCore.Kernel;
 using LiveChartsCore.Kernel.Sketches;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
@@ -51,6 +52,8 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     [ObservableProperty] private ISeries[] _statusPieSeries = [];
 
+    private string[] _topSectionLabels = [];
+
     [RelayCommand]
     public async Task LoadAsync()
     {
@@ -87,6 +90,20 @@ public sealed partial class DashboardViewModel : ObservableObject
             OnlyOpen = onlyOpen
         };
         _state.RequestNavigateToRegister(filter);
+    }
+
+    public void DrillDownOpenSection(string sectionName)
+    {
+        if (string.IsNullOrWhiteSpace(sectionName))
+        {
+            return;
+        }
+
+        _state.RequestNavigateToRegister(new NcrFilterCriteria
+        {
+            Section = sectionName.Trim(),
+            OnlyOpen = true
+        });
     }
 
     private void BuildCharts(NcrDashboardStats stats)
@@ -155,18 +172,28 @@ public sealed partial class DashboardViewModel : ObservableObject
         ];
         OwnerOpenXAxes = [new Axis { Labels = owners.Select(o => o.Owner).ToArray(), TextSize = 12 }];
 
-        // 3. Top 10 Open Plant Sections (Horizontal Bar Chart)
+        // 3. Top 10 Open Plant Sections (Horizontal Bar Chart) — click a bar to filter Register
         var sections = stats.TopOpenSections.Reverse().ToList();
-        TopSectionsSeries =
+        _topSectionLabels = sections.Select(s => s.Name).ToArray();
+        var topSectionsSeries = new RowSeries<int>
+        {
+            Name = "Open Items",
+            Values = sections.Select(s => s.Count).ToArray(),
+            Fill = new SolidColorPaint(new SKColor(0, 120, 212))
+        };
+        topSectionsSeries.ChartPointPointerDown += OnTopSectionPointDown;
+        TopSectionsSeries = [topSectionsSeries];
+        // Force every plant-section label (LiveCharts otherwise skips alternate labels when dense).
+        TopSectionsYAxes =
         [
-            new RowSeries<int>
+            new Axis
             {
-                Name = "Open Items",
-                Values = sections.Select(s => s.Count).ToArray(),
-                Fill = new SolidColorPaint(new SKColor(0, 120, 212))
+                Labels = _topSectionLabels,
+                TextSize = 11,
+                MinStep = 1,
+                ForceStepToMin = true
             }
         ];
-        TopSectionsYAxes = [new Axis { Labels = sections.Select(s => s.Name).ToArray(), TextSize = 11 }];
 
         // 4. Witnessed Status Donut Chart
         var statusPalette = new Dictionary<string, SKColor>(StringComparer.OrdinalIgnoreCase)
@@ -190,5 +217,16 @@ public sealed partial class DashboardViewModel : ObservableObject
                 Fill = new SolidColorPaint(statusPalette.GetValueOrDefault(s.Name, new SKColor(100, 116, 139)))
             })
             .ToArray();
+    }
+
+    private void OnTopSectionPointDown(IChartView chart, ChartPoint point)
+    {
+        var index = point.Index;
+        if (index < 0 || index >= _topSectionLabels.Length)
+        {
+            return;
+        }
+
+        DrillDownOpenSection(_topSectionLabels[index]);
     }
 }

@@ -124,7 +124,15 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
 
         if (!string.IsNullOrWhiteSpace(criteria.Section))
         {
-            query = query.Where(x => x.Section == criteria.Section);
+            // Dashboard uses "(Unspecified)" for blank plant sections.
+            if (string.Equals(criteria.Section, "(Unspecified)", StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(x => x.Section == null || x.Section == "");
+            }
+            else
+            {
+                query = query.Where(x => x.Section == criteria.Section);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(criteria.WitnessedStatus))

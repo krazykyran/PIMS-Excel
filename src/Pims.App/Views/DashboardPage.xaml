@@ -188,7 +188,9 @@
                             Series="{x:Bind ViewModel.BurnDownSeries, Mode=OneWay}"
                             XAxes="{x:Bind ViewModel.BurnDownXAxes, Mode=OneWay}"
                             YAxes="{x:Bind ViewModel.BurnDownYAxes, Mode=OneWay}"
-                            LegendPosition="Top" />
+                            LegendPosition="Top"
+                            TooltipTextSize="12"
+                            LegendTextSize="12" />
                     </StackPanel>
                 </Border>
 
@@ -198,7 +200,9 @@
                         <lvc:PieChart
                             Height="290"
                             Series="{x:Bind ViewModel.StatusPieSeries, Mode=OneWay}"
-                            LegendPosition="Right" />
+                            LegendPosition="Right"
+                            TooltipTextSize="12"
+                            LegendTextSize="12" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -218,18 +222,26 @@
                             Series="{x:Bind ViewModel.OwnerOpenSeries, Mode=OneWay}"
                             XAxes="{x:Bind ViewModel.OwnerOpenXAxes, Mode=OneWay}"
                             YAxes="{x:Bind ViewModel.OwnerOpenYAxes, Mode=OneWay}"
-                            LegendPosition="Top" />
+                            LegendPosition="Top"
+                            TooltipTextSize="12"
+                            LegendTextSize="12" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Top 10 Open Plant Sections" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBlock
+                            Text="Click a bar to open the NCR Register filtered to that plant section (open items)."
+                            FontSize="11"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <lvc:CartesianChart
                             Height="290"
                             Series="{x:Bind ViewModel.TopSectionsSeries, Mode=OneWay}"
                             XAxes="{x:Bind ViewModel.TopSectionsXAxes, Mode=OneWay}"
-                            YAxes="{x:Bind ViewModel.TopSectionsYAxes, Mode=OneWay}" />
+                            YAxes="{x:Bind ViewModel.TopSectionsYAxes, Mode=OneWay}"
+                            TooltipTextSize="12"
+                            LegendTextSize="12" />
                     </StackPanel>
                 </Border>
             </Grid>

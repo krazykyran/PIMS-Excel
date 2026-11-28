@@ -187,7 +187,21 @@ public sealed partial class RegisterViewModel : ObservableObject
             SelectedFilterPriority = string.IsNullOrWhiteSpace(filter.Priority) ? "(All)" : filter.Priority;
             SelectedFilterOwner = string.IsNullOrWhiteSpace(filter.ToBeActionedBy) ? "(All)" : filter.ToBeActionedBy;
             SelectedFilterStatus = string.IsNullOrWhiteSpace(filter.WitnessedStatus) ? "(All)" : filter.WitnessedStatus;
-            SelectedFilterSection = string.IsNullOrWhiteSpace(filter.Section) ? "(All)" : filter.Section;
+            if (!string.IsNullOrWhiteSpace(filter.Section))
+            {
+                // Dashboard may pass "(Unspecified)" for blank sections — keep it selectable in the filter list.
+                if (!FilterSections.Contains(filter.Section))
+                {
+                    FilterSections.Add(filter.Section);
+                }
+
+                SelectedFilterSection = filter.Section;
+            }
+            else
+            {
+                SelectedFilterSection = "(All)";
+            }
+
             OnlyOpenFilter = filter.OnlyOpen;
             OnlyDirtyFilter = filter.OnlyDirty;
         }
@@ -229,6 +243,13 @@ public sealed partial class RegisterViewModel : ObservableObject
             SelectedFilterPriority = FilterPriorities.Contains(prevPri) ? prevPri : "(All)";
             SelectedFilterOwner = FilterOwners.Contains(prevOwner) ? prevOwner : "(All)";
             SelectedFilterStatus = FilterStatuses.Contains(prevStatus) ? prevStatus : "(All)";
+            if (!string.IsNullOrWhiteSpace(prevSec) &&
+                prevSec != "(All)" &&
+                !FilterSections.Contains(prevSec))
+            {
+                FilterSections.Add(prevSec);
+            }
+
             SelectedFilterSection = FilterSections.Contains(prevSec) ? prevSec : "(All)";
             EnsureSectionChoice(prevEditSec);
             EditSection = prevEditSec;
