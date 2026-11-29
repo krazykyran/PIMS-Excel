@@ -2,28 +2,47 @@ namespace Pims.Core.Models;
 
 public sealed class NcrFilterCriteria
 {
+    public const string UnspecifiedSection = "(Unspecified)";
+
     public string? SearchQuery { get; set; }
-    public string? Category { get; set; }
-    public string? Type { get; set; }
-    public string? Responsible { get; set; }
-    public string? ToBeActionedBy { get; set; }
-    public string? Priority { get; set; }
-    public string? Section { get; set; }
-    public string? WitnessedStatus { get; set; }
+
+    /// <summary>Empty/null = no filter. Match any selected value (OR).</summary>
+    public IReadOnlyList<string>? Categories { get; set; }
+    public IReadOnlyList<string>? Types { get; set; }
+    public IReadOnlyList<string>? Responsibles { get; set; }
+    public IReadOnlyList<string>? ToBeActionedBy { get; set; }
+    public IReadOnlyList<string>? Priorities { get; set; }
+    public IReadOnlyList<string>? Sections { get; set; }
+    public IReadOnlyList<string>? WitnessedStatuses { get; set; }
+
     public bool OnlyOpen { get; set; }
     public bool OnlyDirty { get; set; }
 
     public bool HasAnyFilter =>
         !string.IsNullOrWhiteSpace(SearchQuery) ||
-        !string.IsNullOrWhiteSpace(Category) ||
-        !string.IsNullOrWhiteSpace(Type) ||
-        !string.IsNullOrWhiteSpace(Responsible) ||
-        !string.IsNullOrWhiteSpace(ToBeActionedBy) ||
-        !string.IsNullOrWhiteSpace(Priority) ||
-        !string.IsNullOrWhiteSpace(Section) ||
-        !string.IsNullOrWhiteSpace(WitnessedStatus) ||
+        HasValues(Categories) ||
+        HasValues(Types) ||
+        HasValues(Responsibles) ||
+        HasValues(ToBeActionedBy) ||
+        HasValues(Priorities) ||
+        HasValues(Sections) ||
+        HasValues(WitnessedStatuses) ||
         OnlyOpen ||
         OnlyDirty;
+
+    public static IReadOnlyList<string>? One(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : new[] { value.Trim() };
+
+    public static bool HasValues(IReadOnlyList<string>? values) =>
+        values is { Count: > 0 } && values.Any(v => !string.IsNullOrWhiteSpace(v));
+
+    public static List<string> Normalize(IReadOnlyList<string>? values) =>
+        values?
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList()
+        ?? [];
 }
 
 public sealed class OwnerStatsRow

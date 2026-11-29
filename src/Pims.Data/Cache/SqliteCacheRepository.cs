@@ -97,47 +97,54 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(criteria.Category))
+        var categories = NcrFilterCriteria.Normalize(criteria.Categories);
+        if (categories.Count > 0)
         {
-            query = query.Where(x => x.Category == criteria.Category);
+            query = query.Where(x => categories.Contains(x.Category));
         }
 
-        if (!string.IsNullOrWhiteSpace(criteria.Type))
+        var types = NcrFilterCriteria.Normalize(criteria.Types);
+        if (types.Count > 0)
         {
-            query = query.Where(x => x.Type == criteria.Type);
+            query = query.Where(x => types.Contains(x.Type));
         }
 
-        if (!string.IsNullOrWhiteSpace(criteria.Responsible))
+        var responsibles = NcrFilterCriteria.Normalize(criteria.Responsibles);
+        if (responsibles.Count > 0)
         {
-            query = query.Where(x => x.Responsible == criteria.Responsible);
+            query = query.Where(x => responsibles.Contains(x.Responsible));
         }
 
-        if (!string.IsNullOrWhiteSpace(criteria.ToBeActionedBy))
+        var owners = NcrFilterCriteria.Normalize(criteria.ToBeActionedBy);
+        if (owners.Count > 0)
         {
-            query = query.Where(x => x.ToBeActionedBy == criteria.ToBeActionedBy);
+            query = query.Where(x => owners.Contains(x.ToBeActionedBy));
         }
 
-        if (!string.IsNullOrWhiteSpace(criteria.Priority))
+        var priorities = NcrFilterCriteria.Normalize(criteria.Priorities);
+        if (priorities.Count > 0)
         {
-            query = query.Where(x => x.Priority == criteria.Priority);
+            query = query.Where(x => priorities.Contains(x.Priority));
         }
 
-        if (!string.IsNullOrWhiteSpace(criteria.Section))
+        var sections = NcrFilterCriteria.Normalize(criteria.Sections);
+        if (sections.Count > 0)
         {
-            // Dashboard uses "(Unspecified)" for blank plant sections.
-            if (string.Equals(criteria.Section, "(Unspecified)", StringComparison.OrdinalIgnoreCase))
-            {
-                query = query.Where(x => x.Section == null || x.Section == "");
-            }
-            else
-            {
-                query = query.Where(x => x.Section == criteria.Section);
-            }
+            var includeUnspecified = sections.Any(s =>
+                string.Equals(s, NcrFilterCriteria.UnspecifiedSection, StringComparison.OrdinalIgnoreCase));
+            var concrete = sections
+                .Where(s => !string.Equals(s, NcrFilterCriteria.UnspecifiedSection, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            query = query.Where(x =>
+                (includeUnspecified && (x.Section == null || x.Section == "")) ||
+                concrete.Contains(x.Section));
         }
 
-        if (!string.IsNullOrWhiteSpace(criteria.WitnessedStatus))
+        var statuses = NcrFilterCriteria.Normalize(criteria.WitnessedStatuses);
+        if (statuses.Count > 0)
         {
-            query = query.Where(x => x.WitnessedStatus == criteria.WitnessedStatus);
+            query = query.Where(x => statuses.Contains(x.WitnessedStatus));
         }
 
         if (criteria.OnlyOpen)

@@ -37,18 +37,32 @@ public sealed partial class RegisterViewModel : ObservableObject
         _cache = cache;
         _syncService = syncService;
         _state = state;
+
+        CategoryFilter = new MultiSelectFilterFacet();
+        TypeFilter = new MultiSelectFilterFacet();
+        PriorityFilter = new MultiSelectFilterFacet();
+        SectionFilter = new MultiSelectFilterFacet();
+        OwnerFilter = new MultiSelectFilterFacet();
+        StatusFilter = new MultiSelectFilterFacet();
+
+        CategoryFilter.Applied += OnFacetApplied;
+        TypeFilter.Applied += OnFacetApplied;
+        PriorityFilter.Applied += OnFacetApplied;
+        SectionFilter.Applied += OnFacetApplied;
+        OwnerFilter.Applied += OnFacetApplied;
+        StatusFilter.Applied += OnFacetApplied;
     }
 
     // Filtered grid items
     public ObservableCollection<NcrItem> Items { get; } = [];
 
-    // Filter choices (first entry is "(All)")
-    public ObservableCollection<string> FilterCategories { get; } = [];
-    public ObservableCollection<string> FilterTypes { get; } = [];
-    public ObservableCollection<string> FilterPriorities { get; } = [];
-    public ObservableCollection<string> FilterOwners { get; } = [];
-    public ObservableCollection<string> FilterStatuses { get; } = [];
-    public ObservableCollection<string> FilterSections { get; } = [];
+    // Multi-select filter facets (checkbox DropDownButton flyouts)
+    public MultiSelectFilterFacet CategoryFilter { get; }
+    public MultiSelectFilterFacet TypeFilter { get; }
+    public MultiSelectFilterFacet PriorityFilter { get; }
+    public MultiSelectFilterFacet SectionFilter { get; }
+    public MultiSelectFilterFacet OwnerFilter { get; }
+    public MultiSelectFilterFacet StatusFilter { get; }
 
     // Constrained editor dropdown choices (strictly bound to DropDown / Settings)
     public ObservableCollection<string> EditorCategories { get; } = [];
@@ -67,12 +81,6 @@ public sealed partial class RegisterViewModel : ObservableObject
 
     // Search & filter state
     [ObservableProperty] private string _searchQuery = string.Empty;
-    [ObservableProperty] private string _selectedFilterCategory = "(All)";
-    [ObservableProperty] private string _selectedFilterType = "(All)";
-    [ObservableProperty] private string _selectedFilterPriority = "(All)";
-    [ObservableProperty] private string _selectedFilterOwner = "(All)";
-    [ObservableProperty] private string _selectedFilterStatus = "(All)";
-    [ObservableProperty] private string _selectedFilterSection = "(All)";
     [ObservableProperty] private bool _onlyOpenFilter;
     [ObservableProperty] private bool _onlyDirtyFilter;
     [ObservableProperty] private string _resultSummary = "0 items";
@@ -182,25 +190,19 @@ public sealed partial class RegisterViewModel : ObservableObject
         try
         {
             SearchQuery = filter.SearchQuery ?? string.Empty;
-            SelectedFilterCategory = string.IsNullOrWhiteSpace(filter.Category) ? "(All)" : filter.Category;
-            SelectedFilterType = string.IsNullOrWhiteSpace(filter.Type) ? "(All)" : filter.Type;
-            SelectedFilterPriority = string.IsNullOrWhiteSpace(filter.Priority) ? "(All)" : filter.Priority;
-            SelectedFilterOwner = string.IsNullOrWhiteSpace(filter.ToBeActionedBy) ? "(All)" : filter.ToBeActionedBy;
-            SelectedFilterStatus = string.IsNullOrWhiteSpace(filter.WitnessedStatus) ? "(All)" : filter.WitnessedStatus;
-            if (!string.IsNullOrWhiteSpace(filter.Section))
-            {
-                // Dashboard may pass "(Unspecified)" for blank sections — keep it selectable in the filter list.
-                if (!FilterSections.Contains(filter.Section))
-                {
-                    FilterSections.Add(filter.Section);
-                }
+            CategoryFilter.SetCommitted(filter.Categories);
+            TypeFilter.SetCommitted(filter.Types);
+            PriorityFilter.SetCommitted(filter.Priorities);
+            OwnerFilter.SetCommitted(filter.ToBeActionedBy);
+            StatusFilter.SetCommitted(filter.WitnessedStatuses);
 
-                SelectedFilterSection = filter.Section;
-            }
-            else
+            var sections = NcrFilterCriteria.Normalize(filter.Sections);
+            foreach (var section in sections)
             {
-                SelectedFilterSection = "(All)";
+                SectionFilter.EnsureChoice(section);
             }
+
+            SectionFilter.SetCommitted(sections);
 
             OnlyOpenFilter = filter.OnlyOpen;
             OnlyDirtyFilter = filter.OnlyDirty;
@@ -213,12 +215,12 @@ public sealed partial class RegisterViewModel : ObservableObject
 
     public async Task ReloadLookupsAndTemplatesAsync()
     {
-        var prevCat = SelectedFilterCategory;
-        var prevType = SelectedFilterType;
-        var prevPri = SelectedFilterPriority;
-        var prevOwner = SelectedFilterOwner;
-        var prevStatus = SelectedFilterStatus;
-        var prevSec = SelectedFilterSection;
+        var prevCat = CategoryFilter.GetSelected();
+        var prevType = TypeFilter.GetSelected();
+        var prevPri = PriorityFilter.GetSelected();
+        var prevOwner = OwnerFilter.GetSelected();
+        var prevStatus = StatusFilter.GetSelected();
+        var prevSec = SectionFilter.GetSelected();
         var prevEditSec = EditSection;
 
         _suppressFilterReload = true;
@@ -228,29 +230,32 @@ public sealed partial class RegisterViewModel : ObservableObject
             var allLookups = await _cache.GetLookupOptionsAsync();
             var enabled = allLookups.Where(x => x.IsEnabled).ToList();
 
-            PopulateChoiceLists(EditorCategories, FilterCategories, enabled.Where(x => x.Field == LookupField.Category).Select(x => x.Value));
-            PopulateChoiceLists(EditorTypes, FilterTypes, enabled.Where(x => x.Field == LookupField.Type).Select(x => x.Value));
+            PopulateEditorOnly(EditorCategories, enabled.Where(x => x.Field == LookupField.Category).Select(x => x.Value));
+            PopulateEditorOnly(EditorTypes, enabled.Where(x => x.Field == LookupField.Type).Select(x => x.Value));
             PopulateEditorOnly(EditorResponsibles, enabled.Where(x => x.Field == LookupField.Responsible).Select(x => x.Value));
-            PopulateChoiceLists(EditorPriorities, FilterPriorities, enabled.Where(x => x.Field == LookupField.Priority).Select(x => x.Value));
-            PopulateChoiceLists(EditorActionOwners, FilterOwners, enabled.Where(x => x.Field == LookupField.ToBeActionedBy).Select(x => x.Value));
-            PopulateChoiceLists(EditorStatuses, FilterStatuses, enabled.Where(x => x.Field == LookupField.WitnessedStatus).Select(x => x.Value));
+            PopulateEditorOnly(EditorPriorities, enabled.Where(x => x.Field == LookupField.Priority).Select(x => x.Value));
+            PopulateEditorOnly(EditorActionOwners, enabled.Where(x => x.Field == LookupField.ToBeActionedBy).Select(x => x.Value));
+            PopulateEditorOnly(EditorStatuses, enabled.Where(x => x.Field == LookupField.WitnessedStatus).Select(x => x.Value));
 
             var sections = await _cache.GetDistinctSectionsAsync();
-            PopulateChoiceLists(KnownSections, FilterSections, sections);
+            PopulateEditorOnly(KnownSections, sections);
 
-            SelectedFilterCategory = FilterCategories.Contains(prevCat) ? prevCat : "(All)";
-            SelectedFilterType = FilterTypes.Contains(prevType) ? prevType : "(All)";
-            SelectedFilterPriority = FilterPriorities.Contains(prevPri) ? prevPri : "(All)";
-            SelectedFilterOwner = FilterOwners.Contains(prevOwner) ? prevOwner : "(All)";
-            SelectedFilterStatus = FilterStatuses.Contains(prevStatus) ? prevStatus : "(All)";
-            if (!string.IsNullOrWhiteSpace(prevSec) &&
-                prevSec != "(All)" &&
-                !FilterSections.Contains(prevSec))
+            CategoryFilter.ResetChoices(EditorCategories, prevCat);
+            TypeFilter.ResetChoices(EditorTypes, prevType);
+            PriorityFilter.ResetChoices(EditorPriorities, prevPri);
+            OwnerFilter.ResetChoices(EditorActionOwners, prevOwner);
+            StatusFilter.ResetChoices(EditorStatuses, prevStatus);
+
+            var sectionChoices = sections.ToList();
+            foreach (var s in prevSec)
             {
-                FilterSections.Add(prevSec);
+                if (!sectionChoices.Contains(s, StringComparer.OrdinalIgnoreCase))
+                {
+                    sectionChoices.Add(s);
+                }
             }
 
-            SelectedFilterSection = FilterSections.Contains(prevSec) ? prevSec : "(All)";
+            SectionFilter.ResetChoices(sectionChoices, prevSec);
             EnsureSectionChoice(prevEditSec);
             EditSection = prevEditSec;
 
@@ -290,18 +295,7 @@ public sealed partial class RegisterViewModel : ObservableObject
     {
         if (_suppressFilterReload) return;
 
-        var criteria = new NcrFilterCriteria
-        {
-            SearchQuery = SearchQuery,
-            Category = NormalizeFilter(SelectedFilterCategory),
-            Type = NormalizeFilter(SelectedFilterType),
-            Priority = NormalizeFilter(SelectedFilterPriority),
-            ToBeActionedBy = NormalizeFilter(SelectedFilterOwner),
-            WitnessedStatus = NormalizeFilter(SelectedFilterStatus),
-            Section = NormalizeFilter(SelectedFilterSection),
-            OnlyOpen = OnlyOpenFilter,
-            OnlyDirty = OnlyDirtyFilter
-        };
+        var criteria = BuildCurrentFilterCriteria();
 
         var currentItemNo = SelectedItem?.ItemNo;
         var results = await _cache.SearchAndFilterAsync(criteria);
@@ -355,18 +349,7 @@ public sealed partial class RegisterViewModel : ObservableObject
     {
         _state.RegisterSessionState = new RegisterViewSessionState
         {
-            Filter = new NcrFilterCriteria
-            {
-                SearchQuery = SearchQuery,
-                Category = NormalizeFilter(SelectedFilterCategory),
-                Type = NormalizeFilter(SelectedFilterType),
-                Priority = NormalizeFilter(SelectedFilterPriority),
-                ToBeActionedBy = NormalizeFilter(SelectedFilterOwner),
-                WitnessedStatus = NormalizeFilter(SelectedFilterStatus),
-                Section = NormalizeFilter(SelectedFilterSection),
-                OnlyOpen = OnlyOpenFilter,
-                OnlyDirty = OnlyDirtyFilter
-            },
+            Filter = BuildCurrentFilterCriteria(),
             SortColumn = _sortColumn,
             SortDirection = _sortDirection,
             SelectedItemNo = SelectedItem?.ItemNo
@@ -380,12 +363,12 @@ public sealed partial class RegisterViewModel : ObservableObject
         try
         {
             SearchQuery = string.Empty;
-            SelectedFilterCategory = "(All)";
-            SelectedFilterType = "(All)";
-            SelectedFilterPriority = "(All)";
-            SelectedFilterOwner = "(All)";
-            SelectedFilterStatus = "(All)";
-            SelectedFilterSection = "(All)";
+            CategoryFilter.ClearCommitted(raiseApplied: false);
+            TypeFilter.ClearCommitted(raiseApplied: false);
+            PriorityFilter.ClearCommitted(raiseApplied: false);
+            SectionFilter.ClearCommitted(raiseApplied: false);
+            OwnerFilter.ClearCommitted(raiseApplied: false);
+            StatusFilter.ClearCommitted(raiseApplied: false);
             OnlyOpenFilter = false;
             OnlyDirtyFilter = false;
         }
@@ -403,8 +386,8 @@ public sealed partial class RegisterViewModel : ObservableObject
         _suppressFilterReload = true;
         try
         {
-            SelectedFilterStatus = "(All)";
-            SelectedFilterPriority = "(All)";
+            StatusFilter.ClearCommitted(raiseApplied: false);
+            PriorityFilter.ClearCommitted(raiseApplied: false);
             OnlyOpenFilter = false;
             OnlyDirtyFilter = false;
 
@@ -414,11 +397,11 @@ public sealed partial class RegisterViewModel : ObservableObject
                     OnlyOpenFilter = true;
                     break;
                 case "Ready":
-                    SelectedFilterStatus = "Ready";
+                    StatusFilter.SetCommitted(["Ready"]);
                     break;
                 case "High":
                     OnlyOpenFilter = true;
-                    SelectedFilterPriority = "High";
+                    PriorityFilter.SetCommitted(["High"]);
                     break;
                 case "Dirty":
                     OnlyDirtyFilter = true;
@@ -775,19 +758,6 @@ public sealed partial class RegisterViewModel : ObservableObject
         }
     }
 
-    private static void PopulateChoiceLists(ObservableCollection<string> editorList, ObservableCollection<string> filterList, IEnumerable<string> values)
-    {
-        var distinct = values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        editorList.Clear();
-        filterList.Clear();
-        filterList.Add("(All)");
-        foreach (var v in distinct)
-        {
-            editorList.Add(v);
-            filterList.Add(v);
-        }
-    }
-
     private static void PopulateEditorOnly(ObservableCollection<string> editorList, IEnumerable<string> values)
     {
         editorList.Clear();
@@ -797,6 +767,32 @@ public sealed partial class RegisterViewModel : ObservableObject
         }
     }
 
-    private static string? NormalizeFilter(string? value) =>
-        string.IsNullOrWhiteSpace(value) || value == "(All)" ? null : value;
+    private NcrFilterCriteria BuildCurrentFilterCriteria() => new()
+    {
+        SearchQuery = SearchQuery,
+        Categories = ToCriteriaList(CategoryFilter),
+        Types = ToCriteriaList(TypeFilter),
+        Priorities = ToCriteriaList(PriorityFilter),
+        ToBeActionedBy = ToCriteriaList(OwnerFilter),
+        WitnessedStatuses = ToCriteriaList(StatusFilter),
+        Sections = ToCriteriaList(SectionFilter),
+        OnlyOpen = OnlyOpenFilter,
+        OnlyDirty = OnlyDirtyFilter
+    };
+
+    private static IReadOnlyList<string>? ToCriteriaList(MultiSelectFilterFacet facet)
+    {
+        var selected = facet.GetSelected();
+        return selected.Count == 0 ? null : selected;
+    }
+
+    private async void OnFacetApplied(object? sender, EventArgs e)
+    {
+        if (_suppressFilterReload)
+        {
+            return;
+        }
+
+        await ApplyFiltersAsync();
+    }
 }

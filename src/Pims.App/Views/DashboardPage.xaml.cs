@@ -69,5 +69,9 @@ public sealed partial class DashboardPage : Page
         ViewModel.DrillDown(owner: null, witnessedStatus: "TBC @ SAT");
 
     private void HighOpenCard_Tapped(object sender, TappedRoutedEventArgs e) =>
-        _state.RequestNavigateToRegister(new NcrFilterCriteria { OnlyOpen = true, Priority = "High" });
+        _state.RequestNavigateToRegister(new NcrFilterCriteria
+        {
+            OnlyOpen = true,
+            Priorities = NcrFilterCriteria.One("High")
+        });
 }

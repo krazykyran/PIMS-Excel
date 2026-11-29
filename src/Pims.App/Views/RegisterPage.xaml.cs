@@ -112,11 +112,6 @@ public sealed partial class RegisterPage : Page
         await ViewModel.ApplyFiltersAsync();
     }
 
-    private async void FilterControl_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        await ViewModel.ApplyFiltersAsync();
-    }
-
     private async void QuickPreset_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag is string preset)

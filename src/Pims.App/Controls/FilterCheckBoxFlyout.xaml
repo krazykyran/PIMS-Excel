@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Pims.App.Controls.FilterCheckBoxFlyout"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Pims.App.ViewModels">
+
+    <DropDownButton
+        HorizontalAlignment="Stretch"
+        HorizontalContentAlignment="Left"
+        FontSize="12"
+        MinHeight="28"
+        Padding="8,4">
+        <TextBlock
+            x:Name="SummaryText"
+            Text="All"
+            TextTrimming="CharacterEllipsis" />
+        <DropDownButton.Flyout>
+            <Flyout Placement="Bottom">
+                <StackPanel MinWidth="180" MaxHeight="280" Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <HyperlinkButton Content="Select all" Click="SelectAll_Click" Padding="4,0" FontSize="12" />
+                        <HyperlinkButton Content="Clear" Click="Clear_Click" Padding="4,0" FontSize="12" />
+                    </StackPanel>
+                    <ListView
+                        x:Name="OptionsList"
+                        SelectionMode="None"
+                        MaxHeight="220">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOptionItem">
+                                <CheckBox
+                                    Content="{x:Bind Value}"
+                                    IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                                    FontSize="12"
+                                    MinHeight="28" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Flyout>
+        </DropDownButton.Flyout>
+    </DropDownButton>
+</UserControl>

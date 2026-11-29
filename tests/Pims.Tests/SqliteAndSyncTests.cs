@@ -59,7 +59,11 @@ public sealed class SqliteAndSyncTests : IDisposable
         Assert.Single(ftsResults);
         Assert.Equal("SFAT-NCR-618", ftsResults[0].ItemNo);
 
-        var openHigh = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { OnlyOpen = true, Priority = "High" });
+        var openHigh = await _repo.SearchAndFilterAsync(new NcrFilterCriteria
+        {
+            OnlyOpen = true,
+            Priorities = NcrFilterCriteria.One("High")
+        });
         Assert.Single(openHigh);
         Assert.Equal("SFAT-NCR-618", openHigh[0].ItemNo);
     }

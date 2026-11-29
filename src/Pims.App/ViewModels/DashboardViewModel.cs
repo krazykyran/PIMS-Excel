@@ -84,9 +84,11 @@ public sealed partial class DashboardViewModel : ObservableObject
     {
         var filter = new NcrFilterCriteria
         {
-            ToBeActionedBy = string.Equals(owner, "Total", StringComparison.OrdinalIgnoreCase) ? null : owner,
-            WitnessedStatus = witnessedStatus,
-            Type = type,
+            ToBeActionedBy = string.Equals(owner, "Total", StringComparison.OrdinalIgnoreCase)
+                ? null
+                : NcrFilterCriteria.One(owner),
+            WitnessedStatuses = NcrFilterCriteria.One(witnessedStatus),
+            Types = NcrFilterCriteria.One(type),
             OnlyOpen = onlyOpen
         };
         _state.RequestNavigateToRegister(filter);
@@ -101,7 +103,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         _state.RequestNavigateToRegister(new NcrFilterCriteria
         {
-            Section = sectionName.Trim(),
+            Sections = NcrFilterCriteria.One(sectionName.Trim()),
             OnlyOpen = true
         });
     }
