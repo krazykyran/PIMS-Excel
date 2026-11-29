@@ -194,7 +194,6 @@ public sealed partial class RegisterViewModel : ObservableObject
             TypeFilter.SetCommitted(filter.Types);
             PriorityFilter.SetCommitted(filter.Priorities);
             OwnerFilter.SetCommitted(filter.ToBeActionedBy);
-            StatusFilter.SetCommitted(filter.WitnessedStatuses);
 
             var sections = NcrFilterCriteria.Normalize(filter.Sections);
             foreach (var section in sections)
@@ -206,6 +205,15 @@ public sealed partial class RegisterViewModel : ObservableObject
 
             OnlyOpenFilter = filter.OnlyOpen;
             OnlyDirtyFilter = filter.OnlyDirty;
+
+            if (filter.OnlyOpen)
+            {
+                SetOpenStatusFilterUi();
+            }
+            else
+            {
+                StatusFilter.SetCommitted(filter.WitnessedStatuses);
+            }
         }
         finally
         {
@@ -380,12 +388,15 @@ public sealed partial class RegisterViewModel : ObservableObject
         await ApplyFiltersAsync();
     }
 
+    private static readonly string[] OpenWitnessedStatuses = ["Not Ready", "Ready", "RFIP"];
+
     [RelayCommand]
     public async Task ApplyQuickPresetAsync(string preset)
     {
         _suppressFilterReload = true;
         try
         {
+            // Presets replace the facets they own and clear the boolean shortcuts.
             StatusFilter.ClearCommitted(raiseApplied: false);
             PriorityFilter.ClearCommitted(raiseApplied: false);
             OnlyOpenFilter = false;
@@ -393,15 +404,23 @@ public sealed partial class RegisterViewModel : ObservableObject
 
             switch (preset)
             {
+                case "All":
+                    CategoryFilter.ClearCommitted(raiseApplied: false);
+                    TypeFilter.ClearCommitted(raiseApplied: false);
+                    SectionFilter.ClearCommitted(raiseApplied: false);
+                    OwnerFilter.ClearCommitted(raiseApplied: false);
+                    break;
                 case "Open":
+                    SetOpenStatusFilterUi();
                     OnlyOpenFilter = true;
                     break;
                 case "Ready":
-                    StatusFilter.SetCommitted(["Ready"]);
+                    EnsureAndCommit(StatusFilter, "Ready");
                     break;
                 case "High":
+                    EnsureAndCommit(PriorityFilter, "High");
+                    SetOpenStatusFilterUi();
                     OnlyOpenFilter = true;
-                    PriorityFilter.SetCommitted(["High"]);
                     break;
                 case "Dirty":
                     OnlyDirtyFilter = true;
@@ -414,6 +433,19 @@ public sealed partial class RegisterViewModel : ObservableObject
         }
 
         await ApplyFiltersAsync();
+    }
+
+    private void SetOpenStatusFilterUi() =>
+        EnsureAndCommit(StatusFilter, OpenWitnessedStatuses);
+
+    private static void EnsureAndCommit(MultiSelectFilterFacet facet, params string[] values)
+    {
+        foreach (var value in values)
+        {
+            facet.EnsureChoice(value);
+        }
+
+        facet.SetCommitted(values);
     }
 
     [RelayCommand]
@@ -774,7 +806,9 @@ public sealed partial class RegisterViewModel : ObservableObject
         Types = ToCriteriaList(TypeFilter),
         Priorities = ToCriteriaList(PriorityFilter),
         ToBeActionedBy = ToCriteriaList(OwnerFilter),
-        WitnessedStatuses = ToCriteriaList(StatusFilter),
+        // When OnlyOpen is on (Open / High Open presets), status checkboxes are UI mirrors;
+        // the open-status query (including blank) is owned by OnlyOpen.
+        WitnessedStatuses = OnlyOpenFilter ? null : ToCriteriaList(StatusFilter),
         Sections = ToCriteriaList(SectionFilter),
         OnlyOpen = OnlyOpenFilter,
         OnlyDirty = OnlyDirtyFilter
@@ -791,6 +825,12 @@ public sealed partial class RegisterViewModel : ObservableObject
         if (_suppressFilterReload)
         {
             return;
+        }
+
+        // Manual status edits leave the Open/High Open shortcut.
+        if (ReferenceEquals(sender, StatusFilter))
+        {
+            OnlyOpenFilter = false;
         }
 
         await ApplyFiltersAsync();
