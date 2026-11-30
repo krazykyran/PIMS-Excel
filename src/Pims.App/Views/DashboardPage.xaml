@@ -182,7 +182,29 @@
 
                 <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="Close-Out Burn-Down (Cumulative Raised vs. Closed)" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Text="Close-Out Burn-Down (Cumulative Raised vs. Closed)"
+                                Style="{StaticResource SectionHeaderTextStyle}"
+                                VerticalAlignment="Center"
+                                TextWrapping="Wrap" />
+                            <CheckBox
+                                Grid.Column="1"
+                                Content="Show forecast"
+                                IsChecked="{x:Bind ViewModel.ShowBurnDownForecast, Mode=TwoWay}"
+                                VerticalAlignment="Center"
+                                Margin="12,0,0,0" />
+                        </Grid>
+                        <TextBlock
+                            Text="{x:Bind ViewModel.BurnDownForecastText, Mode=OneWay}"
+                            FontSize="12"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind ViewModel.ShowBurnDownForecast, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <lvc:CartesianChart
                             Height="290"
                             Series="{x:Bind ViewModel.BurnDownSeries, Mode=OneWay}"

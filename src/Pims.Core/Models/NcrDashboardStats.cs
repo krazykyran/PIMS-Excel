@@ -81,6 +81,25 @@ public sealed class BurnDownPoint
     public int RemainingOpen => Math.Max(0, CumulativeRaised - CumulativeClosed);
 }
 
+/// <summary>
+/// Indicative close-out forecast from recent CompletedDate close rate (not a hard schedule).
+/// </summary>
+public sealed class BurnDownForecast
+{
+    public const int DefaultLookbackDays = 30;
+
+    public int LookbackDays { get; set; }
+    public int ClosesInLookback { get; set; }
+    public int CurrentOpen { get; set; }
+    /// <summary>CompletedDate closes in lookback / lookback days.</summary>
+    public double ClosedPerDay { get; set; }
+    public DateOnly? EstimatedClearDate { get; set; }
+    public string StatusMessage { get; set; } = string.Empty;
+
+    /// <summary>Projected points from the day after history through ETA (or horizon cap).</summary>
+    public IReadOnlyList<BurnDownPoint> ForecastPoints { get; set; } = [];
+}
+
 public sealed class NcrDashboardStats
 {
     public int TotalItems { get; set; }
@@ -105,4 +124,5 @@ public sealed class NcrDashboardStats
     public IReadOnlyList<NamedCount> TopOpenSections { get; set; } = [];
     public IReadOnlyList<NamedCount> StatusDistribution { get; set; } = [];
     public IReadOnlyList<BurnDownPoint> BurnDownSeries { get; set; } = [];
+    public BurnDownForecast Forecast { get; set; } = new();
 }

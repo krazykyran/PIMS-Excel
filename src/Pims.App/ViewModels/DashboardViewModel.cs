@@ -6,6 +6,7 @@ using LiveChartsCore.Kernel;
 using LiveChartsCore.Kernel.Sketches;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
+using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using Pims.App.Services;
 using Pims.Core.Interfaces;
 using Pims.Core.Models;
@@ -18,11 +19,18 @@ public sealed partial class DashboardViewModel : ObservableObject
 {
     private readonly ILocalCacheRepository _cache;
     private readonly AppStateService _state;
+    private readonly AppSettingsStore _appSettings;
+    private NcrDashboardStats? _lastStats;
 
-    public DashboardViewModel(ILocalCacheRepository cache, AppStateService state)
+    public DashboardViewModel(
+        ILocalCacheRepository cache,
+        AppStateService state,
+        AppSettingsStore appSettings)
     {
         _cache = cache;
         _state = state;
+        _appSettings = appSettings;
+        _showBurnDownForecast = appSettings.Current.ShowBurnDownForecast;
     }
 
     [ObservableProperty] private int _totalItems;
@@ -41,6 +49,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private ISeries[] _burnDownSeries = [];
     [ObservableProperty] private ICartesianAxis[] _burnDownXAxes = [];
     [ObservableProperty] private ICartesianAxis[] _burnDownYAxes = [new Axis { MinLimit = 0 }];
+    [ObservableProperty] private string _burnDownForecastText = string.Empty;
+    [ObservableProperty] private bool _showBurnDownForecast = true;
 
     [ObservableProperty] private ISeries[] _ownerOpenSeries = [];
     [ObservableProperty] private ICartesianAxis[] _ownerOpenXAxes = [];
@@ -54,6 +64,29 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     private string[] _topSectionLabels = [];
 
+    partial void OnShowBurnDownForecastChanged(bool value)
+    {
+        _appSettings.Current.ShowBurnDownForecast = value;
+        _ = PersistForecastPreferenceAsync();
+
+        if (_lastStats is not null)
+        {
+            BuildBurnDownChart(_lastStats);
+        }
+    }
+
+    private async Task PersistForecastPreferenceAsync()
+    {
+        try
+        {
+            await _appSettings.SaveAsync();
+        }
+        catch
+        {
+            // Non-fatal if preference cannot be written.
+        }
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
     {
@@ -61,6 +94,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         HasData = items.Count > 0;
 
         var stats = NcrStatsCalculator.Calculate(items, topSectionLimit: 10);
+        _lastStats = stats;
 
         TotalItems = stats.TotalItems;
         ClosedItems = stats.ClosedItems;
@@ -110,44 +144,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     private void BuildCharts(NcrDashboardStats stats)
     {
-        // 1. Cumulative Raised vs. Completed Burn-Down Chart
-        if (stats.BurnDownSeries.Count > 0)
-        {
-            var labels = stats.BurnDownSeries.Select(p => p.Date.ToString("dd MMM")).ToArray();
-            BurnDownSeries =
-            [
-                new LineSeries<int>
-                {
-                    Name = "Cumulative Raised",
-                    Values = stats.BurnDownSeries.Select(p => p.CumulativeRaised).ToArray(),
-                    GeometrySize = 0,
-                    Fill = null,
-                    Stroke = new SolidColorPaint(new SKColor(0, 120, 212), 2.5f)
-                },
-                new LineSeries<int>
-                {
-                    Name = "Cumulative Closed",
-                    Values = stats.BurnDownSeries.Select(p => p.CumulativeClosed).ToArray(),
-                    GeometrySize = 0,
-                    Fill = null,
-                    Stroke = new SolidColorPaint(new SKColor(16, 124, 16), 2.5f)
-                },
-                new LineSeries<int>
-                {
-                    Name = "Open Backlog",
-                    Values = stats.BurnDownSeries.Select(p => p.RemainingOpen).ToArray(),
-                    GeometrySize = 0,
-                    Stroke = new SolidColorPaint(new SKColor(209, 52, 56), 2f),
-                    Fill = new SolidColorPaint(new SKColor(209, 52, 56, 40))
-                }
-            ];
-            BurnDownXAxes = [new Axis { Labels = labels, LabelsRotation = 35, TextSize = 11 }];
-        }
-        else
-        {
-            BurnDownSeries = [];
-            BurnDownXAxes = [];
-        }
+        BuildBurnDownChart(stats);
 
         // 2. Open (Not Ready) Items by Owner stacked by Type (NC / CR / Note)
         var owners = stats.OwnerBreakdown.Where(r => !r.IsTotalRow && r.Total > 0).ToList();
@@ -219,6 +216,110 @@ public sealed partial class DashboardViewModel : ObservableObject
                 Fill = new SolidColorPaint(statusPalette.GetValueOrDefault(s.Name, new SKColor(100, 116, 139)))
             })
             .ToArray();
+    }
+
+    private void BuildBurnDownChart(NcrDashboardStats stats)
+    {
+        var showForecast = ShowBurnDownForecast;
+        BurnDownForecastText = showForecast ? stats.Forecast.StatusMessage : string.Empty;
+
+        if (stats.BurnDownSeries.Count == 0)
+        {
+            BurnDownSeries = [];
+            BurnDownXAxes = [];
+            return;
+        }
+
+        var history = stats.BurnDownSeries;
+        var forecast = showForecast
+            ? stats.Forecast.ForecastPoints
+            : Array.Empty<BurnDownPoint>();
+        var labels = history.Select(p => p.Date.ToString("dd MMM"))
+            .Concat(forecast.Select(p => p.Date.ToString("dd MMM")))
+            .ToArray();
+
+        var histLen = history.Count;
+        var totalLen = histLen + forecast.Count;
+
+        int?[] PadHistory(Func<BurnDownPoint, int> selector) =>
+            history.Select(p => (int?)selector(p))
+                .Concat(Enumerable.Repeat((int?)null, forecast.Count))
+                .ToArray();
+
+        int?[] PadForecast(Func<BurnDownPoint, int> selector)
+        {
+            var values = new int?[totalLen];
+            if (forecast.Count == 0)
+            {
+                return values;
+            }
+
+            // Bridge from last historical point so the dashed line connects.
+            values[histLen - 1] = selector(history[^1]);
+            for (var i = 0; i < forecast.Count; i++)
+            {
+                values[histLen + i] = selector(forecast[i]);
+            }
+
+            return values;
+        }
+
+        var series = new List<ISeries>
+        {
+            new LineSeries<int?>
+            {
+                Name = "Cumulative Raised",
+                Values = PadHistory(p => p.CumulativeRaised),
+                GeometrySize = 0,
+                Fill = null,
+                Stroke = new SolidColorPaint(new SKColor(0, 120, 212), 2.5f)
+            },
+            new LineSeries<int?>
+            {
+                Name = "Cumulative Closed",
+                Values = PadHistory(p => p.CumulativeClosed),
+                GeometrySize = 0,
+                Fill = null,
+                Stroke = new SolidColorPaint(new SKColor(16, 124, 16), 2.5f)
+            },
+            new LineSeries<int?>
+            {
+                Name = "Open Backlog",
+                Values = PadHistory(p => p.RemainingOpen),
+                GeometrySize = 0,
+                Stroke = new SolidColorPaint(new SKColor(209, 52, 56), 2f),
+                Fill = new SolidColorPaint(new SKColor(209, 52, 56, 40))
+            }
+        };
+
+        if (forecast.Count > 0)
+        {
+            series.Add(new LineSeries<int?>
+            {
+                Name = "Forecast Closed",
+                Values = PadForecast(p => p.CumulativeClosed),
+                GeometrySize = 0,
+                Fill = null,
+                Stroke = new SolidColorPaint(new SKColor(16, 124, 16), 2f)
+                {
+                    PathEffect = new DashEffect([8f, 5f], 0)
+                }
+            });
+            series.Add(new LineSeries<int?>
+            {
+                Name = "Forecast Open",
+                Values = PadForecast(p => p.RemainingOpen),
+                GeometrySize = 0,
+                Fill = null,
+                Stroke = new SolidColorPaint(new SKColor(209, 52, 56), 2f)
+                {
+                    PathEffect = new DashEffect([8f, 5f], 0)
+                }
+            });
+        }
+
+        BurnDownSeries = series.ToArray();
+        BurnDownXAxes = [new Axis { Labels = labels, LabelsRotation = 35, TextSize = 11 }];
     }
 
     private void OnTopSectionPointDown(IChartView chart, ChartPoint point)

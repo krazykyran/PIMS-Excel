@@ -16,6 +16,8 @@ public sealed class AppSettings
     public string Theme { get; set; } = "Default";
     public bool StrictDropdownEnforcement { get; set; } = true;
     public bool AutoFillCompletedDateOnWitnessed { get; set; } = true;
+    /// <summary>When true, Dashboard burn-down shows the indicative ETA forecast (default on).</summary>
+    public bool ShowBurnDownForecast { get; set; } = true;
     public string ItemNoPrefix { get; set; } = "SFAT-NCR-";
     public WindowPlacementSettings Window { get; set; } = new();
 }

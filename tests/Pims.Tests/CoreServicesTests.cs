@@ -110,6 +110,147 @@ public sealed class CoreServicesTests
         Assert.NotEmpty(stats.BurnDownSeries);
         Assert.Equal(5, stats.BurnDownSeries[^1].CumulativeRaised);
         Assert.Equal(2, stats.BurnDownSeries[^1].CumulativeClosed);
+        Assert.False(string.IsNullOrWhiteSpace(stats.Forecast.StatusMessage));
+    }
+
+    [Fact]
+    public void NcrStatsCalculator_Forecast_ProjectsCloseRateFromOpenBacklog()
+    {
+        // Last CompletedDate = 10 Sep. 10 completes in the 30-day window, 10 still open.
+        // Rate = 10/30 → days = ceil(10 / (10/30)) = 30 → clear 10 Oct.
+        var items = new List<NcrItem>();
+        for (var i = 0; i < 20; i++)
+        {
+            items.Add(new NcrItem
+            {
+                ItemNo = $"SFAT-NCR-{200 + i}",
+                Date = new DateOnly(2026, 8, 1),
+                Type = "NC",
+                Priority = "Medium",
+                Section = "Plant",
+                ToBeActionedBy = "SGA",
+                WitnessedStatus = i < 10 ? "Witnessed" : "Not Ready",
+                CompletedDate = i < 10 ? new DateOnly(2026, 9, 1).AddDays(i) : null
+            });
+        }
+
+        var stats = NcrStatsCalculator.Calculate(items);
+        var forecast = NcrStatsCalculator.BuildForecast(items, stats.BurnDownSeries, lookbackDays: 30);
+
+        Assert.Equal(10, forecast.ClosesInLookback);
+        Assert.Equal(10, forecast.CurrentOpen);
+        Assert.Equal(10 / 30.0, forecast.ClosedPerDay, precision: 6);
+        Assert.Equal(new DateOnly(2026, 10, 10), forecast.EstimatedClearDate);
+        Assert.Equal(0, forecast.ForecastPoints[^1].RemainingOpen);
+        Assert.Contains("open 10", forecast.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NcrStatsCalculator_Forecast_IgnoresRaisedDatesAfterLastCompletedEvent()
+    {
+        // Last CompletedDate = 10 Sep. A later raise on 20 Sep must NOT move the rate window.
+        var items = new List<NcrItem>();
+        for (var i = 0; i < 10; i++)
+        {
+            items.Add(new NcrItem
+            {
+                ItemNo = $"SFAT-NCR-{300 + i}",
+                Date = new DateOnly(2026, 8, 1),
+                Type = "NC",
+                ToBeActionedBy = "SGA",
+                WitnessedStatus = "Witnessed",
+                CompletedDate = new DateOnly(2026, 9, 1).AddDays(i)
+            });
+        }
+
+        items.Add(new NcrItem
+        {
+            ItemNo = "SFAT-NCR-350",
+            Date = new DateOnly(2026, 9, 20),
+            Type = "NC",
+            ToBeActionedBy = "SGA",
+            WitnessedStatus = "Not Ready"
+        });
+
+        var stats = NcrStatsCalculator.Calculate(items);
+        Assert.Equal(new DateOnly(2026, 9, 20), stats.BurnDownSeries[^1].Date); // raise is last chart event
+
+        var forecast = NcrStatsCalculator.BuildForecast(items, stats.BurnDownSeries, lookbackDays: 30);
+
+        Assert.Equal(10, forecast.ClosesInLookback);
+        Assert.Equal(1, forecast.CurrentOpen);
+        Assert.Equal(10 / 30.0, forecast.ClosedPerDay, precision: 6);
+        // Anchored on last CompletedDate (10 Sep), not the later raise (20 Sep).
+        Assert.Equal(new DateOnly(2026, 9, 13), forecast.EstimatedClearDate);
+    }
+
+    [Fact]
+    public void NcrStatsCalculator_Forecast_ReportsNoEtaWhenNoRecentCloses()
+    {
+        var items = new List<NcrItem>
+        {
+            new()
+            {
+                ItemNo = "SFAT-NCR-400",
+                Date = new DateOnly(2026, 9, 1),
+                Type = "NC",
+                ToBeActionedBy = "SGA",
+                WitnessedStatus = "Not Ready"
+            },
+            new()
+            {
+                ItemNo = "SFAT-NCR-401",
+                Date = new DateOnly(2026, 9, 15),
+                Type = "NC",
+                ToBeActionedBy = "SGA",
+                WitnessedStatus = "Not Ready"
+            }
+        };
+
+        var burnDown = NcrStatsCalculator.Calculate(items).BurnDownSeries;
+        var forecast = NcrStatsCalculator.BuildForecast(items, burnDown, lookbackDays: 30);
+
+        Assert.Null(forecast.EstimatedClearDate);
+        Assert.Contains("No clear ETA", forecast.StatusMessage, StringComparison.Ordinal);
+        Assert.Empty(forecast.ForecastPoints);
+    }
+
+    [Fact]
+    public void NcrStatsCalculator_IgnoresFutureCompletedDatesWhenBuildingBurnDown()
+    {
+        var items = new List<NcrItem>
+        {
+            new()
+            {
+                ItemNo = "SFAT-NCR-1",
+                Date = new DateOnly(2026, 10, 1),
+                WitnessedStatus = "Witnessed",
+                CompletedDate = new DateOnly(2026, 11, 1),
+                ToBeActionedBy = "SGA",
+                Type = "NC"
+            },
+            new()
+            {
+                ItemNo = "SFAT-NCR-2",
+                Date = new DateOnly(2026, 10, 2),
+                WitnessedStatus = "Witnessed",
+                CompletedDate = new DateOnly(2027, 11, 17), // data-entry error
+                ToBeActionedBy = "SGA",
+                Type = "NC"
+            },
+            new()
+            {
+                ItemNo = "SFAT-NCR-3",
+                Date = new DateOnly(2026, 10, 3),
+                WitnessedStatus = "Not Ready",
+                ToBeActionedBy = "SGA",
+                Type = "NC"
+            }
+        };
+
+        var burnDown = NcrStatsCalculator.Calculate(items).BurnDownSeries;
+        Assert.Equal(new DateOnly(2026, 11, 1), burnDown[^1].Date);
+        Assert.True(burnDown[^1].Date.Year <= DateTime.Today.Year + 1);
     }
 
     [Fact]
