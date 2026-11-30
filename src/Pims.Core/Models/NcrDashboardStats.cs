@@ -54,6 +54,7 @@ public sealed class OwnerStatsRow
     public int NotReadyCr { get; set; }
     public int NotReadyNote { get; set; }
     public int Ready { get; set; }
+    public int Waiting { get; set; }
     public int Witnessed { get; set; }
     public int WitnessedDocOnly { get; set; }
     public int DocOnly { get; set; }
@@ -112,6 +113,7 @@ public sealed class NcrDashboardStats
     public int NotReadyNote { get; set; }
     public int NotReadySat { get; set; }
     public int ReadyCount { get; set; }
+    public int WaitingCount { get; set; }
     public int WitnessedCount { get; set; }
     public int WitnessedDocOnlyCount { get; set; }
     public int DocOnlyCount { get; set; }

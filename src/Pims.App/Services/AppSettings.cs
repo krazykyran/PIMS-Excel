@@ -9,7 +9,7 @@ namespace Pims.App.Services;
 /// </summary>
 public sealed class AppSettings
 {
-    public string UserInitials { get; set; } = "KM";
+    public string UserInitials { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
     public string DateFormat { get; set; } = "dd/MM/yyyy";
     public string StartupPage { get; set; } = "Register";
@@ -19,6 +19,11 @@ public sealed class AppSettings
     /// <summary>When true, Dashboard burn-down shows the indicative ETA forecast (default on).</summary>
     public bool ShowBurnDownForecast { get; set; } = true;
     public string ItemNoPrefix { get; set; } = "SFAT-NCR-";
+    /// <summary>
+    /// When false, the welcome operator-setup dialog is shown (including upgrades whose
+    /// JSON never had this flag — they deserialize as false and can replace default "KM").
+    /// </summary>
+    public bool SetupCompleted { get; set; }
     public WindowPlacementSettings Window { get; set; } = new();
 }
 

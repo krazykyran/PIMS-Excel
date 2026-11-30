@@ -388,7 +388,7 @@ public sealed partial class RegisterViewModel : ObservableObject
         await ApplyFiltersAsync();
     }
 
-    private static readonly string[] OpenWitnessedStatuses = ["Not Ready", "Ready", "RFIP"];
+    private static readonly string[] OpenWitnessedStatuses = ["Not Ready", "Ready", "Waiting", "RFIP"];
 
     [RelayCommand]
     public async Task ApplyQuickPresetAsync(string preset)

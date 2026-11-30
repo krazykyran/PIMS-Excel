@@ -23,19 +23,32 @@ public sealed partial class SettingsPage : Page
         await ViewModel.LoadAsync();
     }
 
-    private async void DeleteLookup_Click(object sender, RoutedEventArgs e)
+    private void LookupValueBox_GotFocus(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement fe && fe.DataContext is LookupOption option)
+        if (sender is FrameworkElement { DataContext: LookupOption option })
         {
-            await ViewModel.DeleteLookupOptionAsync(option);
+            ViewModel.SelectedLookupOption = option;
         }
     }
 
-    private async void DeletePreset_Click(object sender, RoutedEventArgs e)
+    private void LookupValueBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (sender is FrameworkElement fe && fe.DataContext is SignatoryPreset preset)
+        if (sender is TextBox box && box.DataContext is LookupOption option)
         {
-            await ViewModel.DeleteSignatoryPresetAsync(preset);
+            ViewModel.PreviewLookupOptionEdit(option, box.Text);
+        }
+    }
+
+    private void LookupValueBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox box || box.DataContext is not LookupOption option)
+        {
+            return;
+        }
+
+        if (!ViewModel.ApplyLookupOptionEdit(option, box.Text))
+        {
+            box.Text = option.Value;
         }
     }
 }

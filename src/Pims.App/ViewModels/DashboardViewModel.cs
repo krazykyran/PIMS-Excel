@@ -202,6 +202,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             ["Doc Only"] = new SKColor(104, 211, 145),
             ["Not Ready"] = new SKColor(209, 52, 56),
             ["Ready"] = new SKColor(0, 120, 212),
+            ["Waiting"] = new SKColor(255, 185, 0),
             ["TBC @ SAT"] = new SKColor(135, 100, 184),
             ["N/A"] = new SKColor(140, 140, 140),
             ["RFIP"] = new SKColor(216, 130, 14)

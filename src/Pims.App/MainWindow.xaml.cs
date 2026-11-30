@@ -57,10 +57,57 @@ public sealed partial class MainWindow : Window
         _state.ThemeChangeRequested += State_ThemeChangeRequested;
         ViewModel.ConflictsDetected += HandleConflictsAsync;
         Closed += MainWindow_Closed;
+        RootGrid.Loaded += MainWindow_RootGridLoaded;
 
         ApplyTheme(_state.Preferences.Theme);
         NavigateToTag(_state.Preferences.StartupPage);
     }
+
+    private async void MainWindow_RootGridLoaded(object sender, RoutedEventArgs e)
+    {
+        RootGrid.Loaded -= MainWindow_RootGridLoaded;
+        if (!_appSettings.NeedsWelcomeSetup)
+        {
+            return;
+        }
+
+        await ShowWelcomeSetupAsync();
+    }
+
+    /// <summary>
+    /// Shows the operator welcome dialog when setup is incomplete (or after a Settings reset).
+    /// Skip leaves <c>setupCompleted</c> false so the prompt returns next launch.
+    /// </summary>
+    public async Task ShowWelcomeSetupAsync()
+    {
+        try
+        {
+            var dialog = new WelcomeSetupDialog(
+                _appSettings.Current.DisplayName,
+                _appSettings.Current.UserInitials)
+            {
+                XamlRoot = RootGrid.XamlRoot
+            };
+
+            var result = await dialog.ShowAsync();
+            if (result != ContentDialogResult.Primary)
+            {
+                _state.ShowStatus("Operator setup postponed — you will be prompted again next launch.");
+                return;
+            }
+
+            await _appSettings.CompleteOperatorSetupAsync(dialog.UserInitials, dialog.DisplayName);
+            await _state.RefreshHeaderStateAsync();
+            _state.ShowStatus($"Welcome{FormatWelcomeName(dialog.DisplayName)} — initials set to {dialog.UserInitials}.");
+        }
+        catch (Exception ex)
+        {
+            _state.ShowStatus($"Welcome setup could not be shown: {ex.Message}", isError: true);
+        }
+    }
+
+    private static string FormatWelcomeName(string displayName) =>
+        string.IsNullOrWhiteSpace(displayName) ? string.Empty : $", {displayName.Trim()}";
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {

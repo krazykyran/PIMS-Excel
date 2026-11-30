@@ -330,7 +330,8 @@ public sealed partial class AboutViewModel : ObservableObject
                 new() { Name = "Id", Description = "Primary key" },
                 new() { Name = "UserInitials / DisplayName", Description = "Operator identity (migrated to appsettings.json)" },
                 new() { Name = "DateFormat / Theme / StartupPage", Description = "UI preferences (migrated to appsettings.json)" },
-                new() { Name = "StrictDropdownEnforcement / AutoFillCompletedDateOnWitnessed / ItemNoPrefix", Description = "Editor behaviour (migrated to appsettings.json)" }
+                new() { Name = "StrictDropdownEnforcement / AutoFillCompletedDateOnWitnessed / ItemNoPrefix", Description = "Editor behaviour (migrated to appsettings.json)" },
+                new() { Name = "SetupCompleted", Description = "Operator welcome setup done (false → prompt; reset from Settings)" }
             ]
         }
     ];

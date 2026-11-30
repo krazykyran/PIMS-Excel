@@ -41,6 +41,12 @@ public sealed class AppSettingsStore
 
     public string SettingsFilePath => _settingsPath;
 
+    /// <summary>
+    /// True when operator setup has not been completed (<see cref="AppSettings.SetupCompleted"/> is false).
+    /// Pre-1.0.5 JSON without the property deserializes as false, so upgraded "KM" defaults are prompted.
+    /// </summary>
+    public bool NeedsWelcomeSetup => !Current.SetupCompleted;
+
     public async Task LoadAsync(ILocalCacheRepository cache, CancellationToken ct = default)
     {
         Directory.CreateDirectory(_appDataDirectory);
@@ -49,6 +55,13 @@ public sealed class AppSettingsStore
         {
             Current = await ReadFileAsync(_settingsPath, ct) ?? new AppSettings();
             Current.Window ??= new WindowPlacementSettings();
+            PrepareIdentityForWelcomePrompt();
+            // Persist setupCompleted:false on upgrade so the flag is visible in appsettings.json.
+            if (!Current.SetupCompleted)
+            {
+                await SaveAsync(ct);
+            }
+
             return;
         }
 
@@ -64,6 +77,9 @@ public sealed class AppSettingsStore
         {
             // Keep defaults if SQLite prefs unavailable.
         }
+
+        Current.SetupCompleted = false;
+        PrepareIdentityForWelcomePrompt();
 
         if (File.Exists(_legacyWindowPath))
         {
@@ -115,7 +131,9 @@ public sealed class AppSettingsStore
         bool autoFillCompletedDateOnWitnessed,
         CancellationToken ct = default)
     {
-        Current.UserInitials = string.IsNullOrWhiteSpace(userInitials) ? "KM" : userInitials.Trim().ToUpperInvariant();
+        Current.UserInitials = string.IsNullOrWhiteSpace(userInitials)
+            ? string.Empty
+            : userInitials.Trim().ToUpperInvariant();
         Current.DisplayName = displayName.Trim();
         Current.DateFormat = string.IsNullOrWhiteSpace(dateFormat) ? "dd/MM/yyyy" : dateFormat.Trim();
         Current.ItemNoPrefix = string.IsNullOrWhiteSpace(itemNoPrefix) ? "SFAT-NCR-" : itemNoPrefix.Trim();
@@ -123,7 +141,46 @@ public sealed class AppSettingsStore
         Current.Theme = theme;
         Current.StrictDropdownEnforcement = strictDropdownEnforcement;
         Current.AutoFillCompletedDateOnWitnessed = autoFillCompletedDateOnWitnessed;
+        // Saving identity from Settings counts as completing operator setup when initials are set.
+        if (!string.IsNullOrWhiteSpace(Current.UserInitials))
+        {
+            Current.SetupCompleted = true;
+        }
+
         await SaveAsync(ct);
+    }
+
+    public async Task CompleteOperatorSetupAsync(string userInitials, string displayName, CancellationToken ct = default)
+    {
+        Current.UserInitials = userInitials.Trim().ToUpperInvariant();
+        Current.DisplayName = displayName.Trim();
+        Current.SetupCompleted = true;
+        await SaveAsync(ct);
+    }
+
+    public async Task ResetOperatorSetupAsync(CancellationToken ct = default)
+    {
+        Current.SetupCompleted = false;
+        Current.UserInitials = string.Empty;
+        Current.DisplayName = string.Empty;
+        await SaveAsync(ct);
+    }
+
+    /// <summary>
+    /// Clears legacy placeholder initials so the welcome dialog does not look "already set".
+    /// </summary>
+    private void PrepareIdentityForWelcomePrompt()
+    {
+        if (Current.SetupCompleted)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Current.DisplayName) &&
+            string.Equals(Current.UserInitials, "KM", StringComparison.OrdinalIgnoreCase))
+        {
+            Current.UserInitials = string.Empty;
+        }
     }
 
     public void RestoreWindow(Window window)

@@ -1,0 +1,36 @@
+<ContentDialog
+    x:Class="Pims.App.Views.WelcomeSetupDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Welcome to PIMS"
+    PrimaryButtonText="Continue"
+    CloseButtonText="Skip for now"
+    DefaultButton="Primary"
+    PrimaryButtonClick="ContentDialog_PrimaryButtonClick">
+
+    <StackPanel Spacing="12" MinWidth="360">
+        <TextBlock
+            Text="Set your operator identity used for sign-off initials and change-log templates. Skip postpones this until next launch. You can also reset setup later from Settings."
+            TextWrapping="Wrap"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+        <TextBox
+            x:Name="DisplayNameBox"
+            Header="Display Name"
+            PlaceholderText="e.g. Jane Smith" />
+
+        <TextBox
+            x:Name="InitialsBox"
+            Header="User Initials"
+            PlaceholderText="e.g. JS"
+            MaxLength="8"
+            CharacterCasing="Upper" />
+
+        <TextBlock
+            x:Name="ValidationText"
+            Text="Enter your initials to continue."
+            FontSize="12"
+            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+            Visibility="Collapsed" />
+    </StackPanel>
+</ContentDialog>

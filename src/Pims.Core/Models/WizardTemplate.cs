@@ -34,4 +34,7 @@ public sealed class WizardTemplate
     public bool AutoSetCompletedDateToday { get; set; }
     public int DisplayOrder { get; set; }
     public bool IsBuiltIn { get; set; }
+
+    /// <summary>UI-only: draw a separator above this row (first item of a new target group).</summary>
+    public bool ShowGroupSeparatorBefore { get; set; }
 }

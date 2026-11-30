@@ -16,6 +16,7 @@ public static class NcrStatsCalculator
         "Doc Only",
         "Not Ready",
         "Ready",
+        "Waiting",
         "TBC @ SAT",
         "N/A",
         "RFIP"
@@ -107,6 +108,7 @@ public static class NcrStatsCalculator
             NotReadyNote = totalRow.NotReadyNote,
             NotReadySat = notReadySat,
             ReadyCount = totalRow.Ready,
+            WaitingCount = totalRow.Waiting,
             WitnessedCount = totalRow.Witnessed,
             WitnessedDocOnlyCount = totalRow.WitnessedDocOnly,
             DocOnlyCount = totalRow.DocOnly,
@@ -135,6 +137,7 @@ public static class NcrStatsCalculator
             NotReadyCr = notReady.Count(x => Eq(x.Type, "CR")),
             NotReadyNote = notReady.Count(x => Eq(x.Type, "Note")),
             Ready = bucket.Count(x => Eq(x.WitnessedStatus, "Ready")),
+            Waiting = bucket.Count(x => Eq(x.WitnessedStatus, "Waiting")),
             Witnessed = bucket.Count(x => Eq(x.WitnessedStatus, "Witnessed")),
             WitnessedDocOnly = bucket.Count(x => Eq(x.WitnessedStatus, "Witnessed / Doc Only")),
             DocOnly = bucket.Count(x => Eq(x.WitnessedStatus, "Doc Only")),

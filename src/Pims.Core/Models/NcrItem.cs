@@ -37,7 +37,7 @@ public sealed class NcrItem
     // Column J: To be Actioned By (SGA, CRC, GHD/WTA, JHG, Other)
     public string ToBeActionedBy { get; set; } = string.Empty;
 
-    // Column K: Witnessed Status (Not Ready, Ready, Witnessed, Witnessed / Doc Only, Doc Only, TBC @ SAT, N/A, RFIP)
+    // Column K: Witnessed Status (Not Ready, Ready, Waiting, Witnessed, Witnessed / Doc Only, Doc Only, TBC @ SAT, N/A, RFIP)
     public string WitnessedStatus { get; set; } = string.Empty;
 
     // Column L: Completed Date
@@ -62,6 +62,7 @@ public sealed class NcrItem
 
     public bool IsOpen => string.Equals(WitnessedStatus, "Not Ready", StringComparison.OrdinalIgnoreCase)
         || string.Equals(WitnessedStatus, "Ready", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(WitnessedStatus, "Waiting", StringComparison.OrdinalIgnoreCase)
         || string.Equals(WitnessedStatus, "RFIP", StringComparison.OrdinalIgnoreCase)
         || string.IsNullOrWhiteSpace(WitnessedStatus);
 

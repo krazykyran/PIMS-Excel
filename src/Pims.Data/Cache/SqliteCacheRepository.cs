@@ -152,6 +152,7 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
             query = query.Where(x =>
                 x.WitnessedStatus == "Not Ready" ||
                 x.WitnessedStatus == "Ready" ||
+                x.WitnessedStatus == "Waiting" ||
                 x.WitnessedStatus == "RFIP" ||
                 x.WitnessedStatus == "");
         }

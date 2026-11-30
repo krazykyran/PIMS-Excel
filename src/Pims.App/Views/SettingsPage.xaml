@@ -5,268 +5,574 @@
     xmlns:models="using:Pims.Core.Models">
 
     <ScrollViewer Padding="24,16,24,24">
-        <StackPanel Spacing="18">
-            <StackPanel>
+        <StackPanel Spacing="18" MaxWidth="1100" HorizontalAlignment="Left">
+
+            <StackPanel Spacing="4">
                 <TextBlock Text="Settings — Lookups, Wizards &amp; Preferences" FontSize="24" FontWeight="SemiBold" />
                 <TextBlock
                     Text="Manage constrained cell dropdown lists, signatory witness presets, quick-template wizard buttons, and personal defaults."
+                    TextWrapping="Wrap"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
 
             <!-- 1. User Profile & App Preferences -->
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="12">
-                    <TextBlock Text="User Profile &amp; Application Preferences" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="User Profile &amp; Application Preferences" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                        <TextBlock
+                            Text="Operator identity and app defaults. Reset Operator Setup clears name/initials and re-opens the welcome dialog."
+                            TextWrapping="Wrap"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
 
-                    <Grid ColumnSpacing="12" RowSpacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBox
+                            Header="Display Name"
+                            Width="400"
+                            Text="{x:Bind ViewModel.DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            PlaceholderText="e.g. Jane Smith" />
+                        <TextBox
+                            Header="User Initials"
+                            Width="100"
+                            Text="{x:Bind ViewModel.UserInitials, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            PlaceholderText="e.g. JS" />
+                    </StackPanel>
+                    <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="140" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="150" />
-                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <TextBox Grid.Row="0" Grid.Column="0" Header="User Initials" Text="{x:Bind ViewModel.UserInitials, Mode=TwoWay}" PlaceholderText="KM" />
-                        <TextBox Grid.Row="0" Grid.Column="1" Header="Display Name" Text="{x:Bind ViewModel.DisplayName, Mode=TwoWay}" />
-                        <TextBox Grid.Row="0" Grid.Column="2" Header="Date Format" Text="{x:Bind ViewModel.DateFormat, Mode=TwoWay}" />
-                        <TextBox Grid.Row="0" Grid.Column="3" Header="Item No. Prefix" Text="{x:Bind ViewModel.ItemNoPrefix, Mode=TwoWay}" />
-
-                        <ComboBox Grid.Row="1" Grid.Column="0" Header="Startup Page" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.StartupPages}" SelectedItem="{x:Bind ViewModel.StartupPage, Mode=TwoWay}" />
-                        <ComboBox Grid.Row="1" Grid.Column="1" Header="App Theme" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.ThemeOptions}" SelectedItem="{x:Bind ViewModel.SelectedTheme, Mode=TwoWay}" />
-                        <CheckBox Grid.Row="1" Grid.Column="2" Content="Auto-fill Completed Date" IsChecked="{x:Bind ViewModel.AutoFillCompletedDateOnWitnessed, Mode=TwoWay}" VerticalAlignment="Bottom" />
-                        <CheckBox Grid.Row="1" Grid.Column="3" Content="Strict Dropdown Lists" IsChecked="{x:Bind ViewModel.StrictDropdownEnforcement, Mode=TwoWay}" VerticalAlignment="Bottom" />
+                        <TextBox
+                            Grid.Column="0"
+                            Header="Item No. Prefix"
+                            Width="200"
+                            Text="{x:Bind ViewModel.ItemNoPrefix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox
+                            Grid.Column="1"
+                            Header="Date Format"
+                            Width="200"
+                            Text="{x:Bind ViewModel.DateFormat, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox
+                            Grid.Column="2"
+                            Content="Auto-fill Completed Date"
+                            VerticalAlignment="Bottom"
+                            IsChecked="{x:Bind ViewModel.AutoFillCompletedDateOnWitnessed, Mode=TwoWay}" />
+                        <CheckBox
+                            Grid.Column="3"
+                            Content="Strict Dropdown Lists"
+                            VerticalAlignment="Bottom"
+                            IsChecked="{x:Bind ViewModel.StrictDropdownEnforcement, Mode=TwoWay}" />
                     </Grid>
-
-                    <Button
-                        Content="Save Preferences"
-                        Style="{StaticResource AccentButtonStyle}"
-                        HorizontalAlignment="Left"
-                        Command="{x:Bind ViewModel.SavePreferencesCommand}" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <ComboBox
+                            Header="Startup Page"
+                            Width="200"
+                            ItemsSource="{x:Bind ViewModel.StartupPages}"
+                            SelectedItem="{x:Bind ViewModel.StartupPage, Mode=TwoWay}" />
+                        <ComboBox
+                            Header="App Theme"
+                            Width="200"
+                            ItemsSource="{x:Bind ViewModel.ThemeOptions}"
+                            SelectedItem="{x:Bind ViewModel.SelectedTheme, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        HorizontalAlignment="Right"
+                        Margin="0,4,0,0">
+                        <Button
+                            Content="Reset Setup…"
+                            Style="{StaticResource SecondaryActionButtonStyle}"
+                            ToolTipService.ToolTip="Clear name/initials and re-run the welcome setup dialog (sets setupCompleted to false)."
+                            Command="{x:Bind ViewModel.ResetOperatorSetupCommand}" />
+                        <Button
+                            Content="Save Preferences"
+                            Style="{StaticResource PrimaryActionButtonStyle}"
+                            ToolTipService.ToolTip="Save preference changes (enabled when there are unsaved edits)"
+                            Command="{x:Bind ViewModel.SavePreferencesCommand}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 
-            <!-- 2. Constrained Cell Choice Lists & Signatory Presets -->
-            <Grid ColumnSpacing="16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.2*" />
-                    <ColumnDefinition Width="1*" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Cell Choice Lists (DropDown worksheet / SQL lookups) -->
-                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Cell Choice Lists (DropDown Sheet &amp; Overrides)" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
-
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox
-                                Grid.Column="0"
-                                Header="Select Column / Field"
-                                HorizontalAlignment="Stretch"
-                                ItemsSource="{x:Bind ViewModel.LookupFields}"
-                                SelectedItem="{x:Bind ViewModel.SelectedLookupField, Mode=TwoWay}" />
-                            <Button
-                                Grid.Column="1"
-                                Content="Push List to Remote"
-                                VerticalAlignment="Bottom"
-                                Command="{x:Bind ViewModel.PushCurrentLookupToRemoteCommand}" />
-                        </Grid>
-
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" PlaceholderText="Add new allowed value..." Text="{x:Bind ViewModel.NewLookupValue, Mode=TwoWay}" />
-                            <Button Grid.Column="1" Content="Add Choice" Command="{x:Bind ViewModel.AddLookupOptionCommand}" />
-                        </Grid>
-
-                        <ListView ItemsSource="{x:Bind ViewModel.CurrentLookupOptions, Mode=OneWay}" MaxHeight="220" SelectionMode="None">
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="models:LookupOption">
-                                    <Grid Padding="2,4">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{x:Bind Value}" VerticalAlignment="Center" />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            Text="Remote"
-                                            FontSize="11"
-                                            Margin="0,0,10,0"
-                                            VerticalAlignment="Center"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Visibility="{x:Bind IsFromRemote, Converter={StaticResource BoolToVis}}" />
-                                        <Button
-                                            Grid.Column="2"
-                                            Content="Remove"
-                                            Padding="8,2"
-                                            FontSize="11"
-                                            DataContext="{x:Bind}"
-                                            Click="DeleteLookup_Click" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </StackPanel>
-                </Border>
-
-                <!-- Signatory Group Presets -->
-                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel Spacing="10">
-                        <Grid>
-                            <TextBlock Text="Signatory Witness Group Presets (Col M)" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" VerticalAlignment="Center" />
-                            <Button
-                                Content="New Preset"
-                                HorizontalAlignment="Right"
-                                Style="{StaticResource SecondaryActionButtonStyle}"
-                                Padding="10,4"
-                                Command="{x:Bind ViewModel.CreateNewSignatoryPresetCommand}" />
-                        </Grid>
-
-                        <ListView
-                            ItemsSource="{x:Bind ViewModel.SignatoryPresets, Mode=OneWay}"
-                            SelectedItem="{x:Bind ViewModel.SelectedSignatoryPreset, Mode=TwoWay}"
-                            MaxHeight="160"
-                            SelectionMode="Single">
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="models:SignatoryPreset">
-                                    <Grid Padding="2,4">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{x:Bind Initials}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        </StackPanel>
-                                        <Button Grid.Column="1" Content="Remove" Padding="8,2" FontSize="11" DataContext="{x:Bind}" Click="DeletePreset_Click" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-
-                        <TextBox
-                            Header="Preset Name"
-                            PlaceholderText="e.g., SFAT Core Witness Group"
-                            Text="{x:Bind ViewModel.EditPresetName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox
-                                Grid.Column="0"
-                                Header="Initials (comma-separated)"
-                                PlaceholderText="JH, MM, AM, KM, OM, IR"
-                                Text="{x:Bind ViewModel.EditPresetInitials, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button
-                                Grid.Column="1"
-                                Content="{x:Bind ViewModel.SignatoryPresetSaveLabel, Mode=OneWay}"
-                                VerticalAlignment="Bottom"
-                                Style="{StaticResource PrimaryActionButtonStyle}"
-                                Command="{x:Bind ViewModel.SaveSignatoryPresetCommand}" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- 3. Quick-Template Wizard Button Manager -->
+            <!-- 2. Cell Choice Lists -->
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="12">
-                    <Grid>
-                        <StackPanel>
-                            <TextBlock Text="Quick-Template Wizard Buttons" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
-                            <TextBlock
-                                Text="Customize the prompt templates shown above NC / CR Details and Changes Made. Available tokens: {}{Date}, {}{Initials}, {}{Section}, {}{ItemNo}, {}{Type}, {}{Category}."
-                                FontSize="12"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                        <Button
-                            HorizontalAlignment="Right"
-                            Style="{StaticResource PrimaryActionButtonStyle}"
-                            Command="{x:Bind ViewModel.CreateNewTemplateCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE710;" FontSize="12" />
-                                <TextBlock Text="New Template" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
+                    <StackPanel Spacing="4">
+                        <TextBlock
+                            Text="Cell Choice Lists (DropDown Sheet &amp; Overrides)"
+                            Style="{StaticResource SectionHeaderTextStyle}"
+                            Margin="0"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Text="Select a column on the left to edit its allowed values. Edits stay as a draft until you click Save Choices. Revert restores the last saved list. Push/Pull require a clean (saved) list."
+                            TextWrapping="Wrap"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
 
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="270" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="2*" />
                         </Grid.ColumnDefinitions>
 
-                        <ListView
-                            Grid.Column="0"
-                            ItemsSource="{x:Bind ViewModel.WizardTemplates, Mode=OneWay}"
-                            SelectedItem="{x:Bind ViewModel.SelectedTemplate, Mode=TwoWay}"
-                            MaxHeight="300">
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="models:WizardTemplate">
-                                    <StackPanel Padding="4,4">
-                                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{x:Bind TargetField}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock
+                                Text="Column / Field"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <ListView
+                                ItemsSource="{x:Bind ViewModel.LookupFields}"
+                                SelectedItem="{x:Bind ViewModel.SelectedLookupField, Mode=TwoWay}"
+                                MinHeight="260"
+                                MaxHeight="360"
+                                SelectionMode="Single">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="models:LookupField">
+                                        <TextBlock Text="{x:Bind}" Padding="2,4" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </StackPanel>
 
-                        <StackPanel Grid.Column="1" Spacing="10">
-                            <Grid ColumnSpacing="10">
+                        <StackPanel Grid.Column="1" Spacing="8">
+                            <TextBlock
+                                Text="Allowed values"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                            <!-- New choice + Add / Remove on one line -->
+                            <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="160" />
-                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox Grid.Column="0" Header="Button Label" Text="{x:Bind ViewModel.EditTemplateName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <ComboBox Grid.Column="1" Header="Target Cell" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.TargetFields}" SelectedItem="{x:Bind ViewModel.EditTemplateTarget, Mode=TwoWay}" />
-                                <ComboBox Grid.Column="2" Header="Insert Mode" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.InsertModes}" SelectedItem="{x:Bind ViewModel.EditTemplateInsertMode, Mode=TwoWay}" />
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Text="New Choice"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,4,0" />
+                                <TextBox
+                                    Grid.Column="1"
+                                    PlaceholderText="Add new allowed value…"
+                                    Text="{x:Bind ViewModel.NewLookupValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    VerticalAlignment="Center" />
+                                <Button
+                                    Grid.Column="2"
+                                    Style="{StaticResource PrimaryActionButtonStyle}"
+                                    Padding="10,4"
+                                    ToolTipService.ToolTip="Add draft choice under the selected value (Save Choices to persist)"
+                                    Command="{x:Bind ViewModel.AddLookupOptionCommand}">
+                                    <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                </Button>
+                                <Button
+                                    Grid.Column="3"
+                                    Style="{StaticResource DangerActionButtonStyle}"
+                                    Padding="10,4"
+                                    ToolTipService.ToolTip="Remove selected choice from the draft"
+                                    Command="{x:Bind ViewModel.DeleteSelectedLookupOptionCommand}">
+                                    <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                </Button>
                             </Grid>
 
-                            <TextBox Header="Tooltip / Description" Text="{x:Bind ViewModel.EditTemplateDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <ListView
+                                x:Name="LookupValuesList"
+                                ItemsSource="{x:Bind ViewModel.CurrentLookupOptions, Mode=OneWay}"
+                                SelectedItem="{x:Bind ViewModel.SelectedLookupOption, Mode=TwoWay}"
+                                MinHeight="200"
+                                MaxHeight="300"
+                                SelectionMode="Single">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="models:LookupOption">
+                                        <Grid Padding="0,2" ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox
+                                                Grid.Column="0"
+                                                Text="{x:Bind Value, Mode=OneWay}"
+                                                GotFocus="LookupValueBox_GotFocus"
+                                                TextChanged="LookupValueBox_TextChanged"
+                                                LostFocus="LookupValueBox_LostFocus" />
+                                            <TextBlock
+                                                Grid.Column="1"
+                                                Text="Remote"
+                                                FontSize="11"
+                                                VerticalAlignment="Center"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Visibility="{x:Bind IsFromRemote, Converter={StaticResource BoolToVis}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
+                                    <Button
+                                        Style="{StaticResource SecondaryActionButtonStyle}"
+                                        Padding="10,4"
+                                        ToolTipService.ToolTip="Move selected choice up"
+                                        Command="{x:Bind ViewModel.MoveSelectedLookupUpCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE74A;" FontSize="12" />
+                                            <TextBlock Text="Move Up" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button
+                                        Style="{StaticResource SecondaryActionButtonStyle}"
+                                        Padding="10,4"
+                                        ToolTipService.ToolTip="Move selected choice down"
+                                        Command="{x:Bind ViewModel.MoveSelectedLookupDownCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE74B;" FontSize="12" />
+                                            <TextBlock Text="Move Down" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                    <Button
+                                        Style="{StaticResource PushActionButtonStyle}"
+                                        Padding="10,4"
+                                        ToolTipService.ToolTip="Push saved choices to the active remote (not available for Section or Signatory; also disabled while draft edits are pending)"
+                                        Command="{x:Bind ViewModel.PushCurrentLookupToRemoteCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE898;" FontSize="12" />
+                                            <TextBlock Text="Push List" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button
+                                        Style="{StaticResource PullActionButtonStyle}"
+                                        Padding="10,4"
+                                        ToolTipService.ToolTip="Pull choices from the active remote (not available for Section or Signatory; also disabled while draft edits are pending)"
+                                        Command="{x:Bind ViewModel.PullCurrentLookupFromRemoteCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE896;" FontSize="12" />
+                                            <TextBlock Text="Pull List" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                HorizontalAlignment="Right"
+                                Margin="0,4,0,0">
+                                <Button
+                                    Content="Revert"
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    ToolTipService.ToolTip="Discard draft edits and reload the last saved choices"
+                                    Command="{x:Bind ViewModel.RevertLookupChoicesCommand}" />
+                                <Button
+                                    Content="Save Choices"
+                                    Style="{StaticResource PrimaryActionButtonStyle}"
+                                    ToolTipService.ToolTip="Persist draft adds, renames, deletes, and reorder to the local cache"
+                                    Command="{x:Bind ViewModel.SaveLookupChoicesCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 3. Signatory Witness Group Presets -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Signatory Witness Group Presets (Col M)" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                        <TextBlock
+                            Text="Named groups of initials applied from the Register signed-initials toolbar. Edits stay as a draft until you click Save Presets."
+                            TextWrapping="Wrap"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Spacing="8">
+                            <ListView
+                                ItemsSource="{x:Bind ViewModel.SignatoryPresets, Mode=OneWay}"
+                                SelectedItem="{x:Bind ViewModel.SelectedSignatoryPreset, Mode=TwoWay}"
+                                MinHeight="180"
+                                MaxHeight="280"
+                                SelectionMode="Single">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="models:SignatoryPreset">
+                                        <StackPanel Padding="2,4">
+                                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock
+                                                Text="{x:Bind Initials}"
+                                                FontSize="12"
+                                                TextWrapping="Wrap"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Padding="10,4"
+                                    Command="{x:Bind ViewModel.MoveSelectedPresetUpCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE74A;" FontSize="12" />
+                                        <TextBlock Text="Move Up" FontSize="12" />
+                                    </StackPanel>
+                                </Button>
+                                <Button
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Padding="10,4"
+                                    Command="{x:Bind ViewModel.MoveSelectedPresetDownCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE74B;" FontSize="12" />
+                                        <TextBlock Text="Move Down" FontSize="12" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="10">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Text="Preset name"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,4,0" />
+                                <TextBox
+                                    Grid.Column="1"
+                                    PlaceholderText="e.g. SFAT Core Witness Group"
+                                    Text="{x:Bind ViewModel.EditPresetName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    VerticalAlignment="Center" />
+                                <Button
+                                    Grid.Column="2"
+                                    Style="{StaticResource PrimaryActionButtonStyle}"
+                                    Padding="10,4"
+                                    ToolTipService.ToolTip="Add draft preset under the selected item"
+                                    Command="{x:Bind ViewModel.AddSignatoryPresetCommand}">
+                                    <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                </Button>
+                                <Button
+                                    Grid.Column="3"
+                                    Style="{StaticResource DangerActionButtonStyle}"
+                                    Padding="10,4"
+                                    ToolTipService.ToolTip="Remove selected preset from the draft"
+                                    Command="{x:Bind ViewModel.DeleteSelectedSignatoryPresetCommand}">
+                                    <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                </Button>
+                            </Grid>
 
                             <TextBox
+                                x:Name="PresetInitialsBox"
+                                Header="Initials (comma-separated)"
+                                HorizontalAlignment="Stretch"
+                                PlaceholderText="JH, MM, KM, OM, PS, IR"
+                                Text="{x:Bind ViewModel.EditPresetInitials, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        HorizontalAlignment="Right"
+                        Margin="0,4,0,0">
+                        <Button
+                            Content="Revert"
+                            Style="{StaticResource SecondaryActionButtonStyle}"
+                            ToolTipService.ToolTip="Discard draft edits and reload the last saved presets"
+                            Command="{x:Bind ViewModel.RevertSignatoryPresetsCommand}" />
+                        <Button
+                            Content="Save Presets"
+                            Style="{StaticResource PrimaryActionButtonStyle}"
+                            ToolTipService.ToolTip="Persist draft adds, edits, deletes, and reorder to the local cache"
+                            Command="{x:Bind ViewModel.SaveSignatoryPresetsCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 4. Quick-Template Wizard Buttons -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Quick-Template Wizard Buttons" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                        <TextBlock
+                            Text="Prompt templates for NC / CR Details and Changes Made. Edits stay as a draft until you click Save Templates. Move Up / Down sets order within each target. Tokens: {}{Date}, {}{Initials}, {}{Section}, {}{ItemNo}, {}{Type}, {}{Category}."
+                            TextWrapping="Wrap"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Spacing="8">
+                            <ListView
+                                ItemsSource="{x:Bind ViewModel.WizardTemplates, Mode=OneWay}"
+                                SelectedItem="{x:Bind ViewModel.SelectedTemplate, Mode=TwoWay}"
+                                MinHeight="260"
+                                MaxHeight="360"
+                                SelectionMode="Single">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="models:WizardTemplate">
+                                        <StackPanel Padding="2,4">
+                                            <Border
+                                                Height="1"
+                                                Margin="0,2,0,8"
+                                                Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                                Visibility="{x:Bind ShowGroupSeparatorBefore, Converter={StaticResource BoolToVis}}" />
+                                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock
+                                                Text="{x:Bind TargetField}"
+                                                FontSize="11"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Padding="10,4"
+                                    ToolTipService.ToolTip="Move up within the same target (Details or Changes Made)"
+                                    Command="{x:Bind ViewModel.MoveSelectedTemplateUpCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE74A;" FontSize="12" />
+                                        <TextBlock Text="Move Up" FontSize="12" />
+                                    </StackPanel>
+                                </Button>
+                                <Button
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Padding="10,4"
+                                    ToolTipService.ToolTip="Move down within the same target (Details or Changes Made)"
+                                    Command="{x:Bind ViewModel.MoveSelectedTemplateDownCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE74B;" FontSize="12" />
+                                        <TextBlock Text="Move Down" FontSize="12" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="10">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Bottom">
+                                    <TextBlock
+                                        Text="Target Cell"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="0">
+                                        <ToggleButton
+                                            Content="Details"
+                                            MinWidth="88"
+                                            CornerRadius="4,0,0,4"
+                                            BorderThickness="1,1,0,1"
+                                            IsChecked="{x:Bind ViewModel.IsEditTargetDetails, Mode=TwoWay}" />
+                                        <ToggleButton
+                                            Content="Changes Made"
+                                            MinWidth="120"
+                                            CornerRadius="0,4,4,0"
+                                            BorderThickness="1"
+                                            IsChecked="{x:Bind ViewModel.IsEditTargetChangesMade, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBox
+                                    Grid.Column="1"
+                                    Header="Button Label"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Bottom"
+                                    Text="{x:Bind ViewModel.EditTemplateName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button
+                                    Grid.Column="2"
+                                    Style="{StaticResource PrimaryActionButtonStyle}"
+                                    Padding="10,4"
+                                    VerticalAlignment="Bottom"
+                                    ToolTipService.ToolTip="Add draft template under the selected item"
+                                    Command="{x:Bind ViewModel.CreateNewTemplateCommand}">
+                                    <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                </Button>
+                                <Button
+                                    Grid.Column="3"
+                                    Style="{StaticResource DangerActionButtonStyle}"
+                                    Padding="10,4"
+                                    VerticalAlignment="Bottom"
+                                    ToolTipService.ToolTip="Remove selected template from the draft"
+                                    Command="{x:Bind ViewModel.DeleteSelectedTemplateCommand}">
+                                    <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                </Button>
+                            </Grid>
+                            <ComboBox
+                                Header="Insert Mode"
+                                Width="220"
+                                HorizontalAlignment="Left"
+                                ItemsSource="{x:Bind ViewModel.InsertModes}"
+                                SelectedItem="{x:Bind ViewModel.EditTemplateInsertMode, Mode=TwoWay}" />
+                            <TextBox
+                                Header="Tooltip / Description"
+                                HorizontalAlignment="Stretch"
+                                Text="{x:Bind ViewModel.EditTemplateDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox
                                 Header="Prompt Template Text (leave blank with Replace to clear the cell)"
+                                HorizontalAlignment="Stretch"
                                 Text="{x:Bind ViewModel.EditTemplateText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 AcceptsReturn="True"
                                 TextWrapping="Wrap"
-                                MinHeight="90"
+                                MinHeight="100"
                                 PlaceholderText="Blank + Replace clears the target cell" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <ComboBox
+                                    Header="Auto-set Witnessed Status (optional)"
+                                    Width="280"
+                                    PlaceholderText="(None)"
+                                    ItemsSource="{x:Bind ViewModel.WitnessedStatusChoices, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.EditTemplateAutoStatus, Mode=TwoWay}" />
+                                <CheckBox
+                                    Content="Also set Completed Date to Today"
+                                    VerticalAlignment="Bottom"
+                                    IsChecked="{x:Bind ViewModel.EditTemplateAutoDate, Mode=TwoWay}" />
+                            </StackPanel>
 
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="220" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox Grid.Column="0" Header="Auto-set Witnessed Status (optional)" PlaceholderText="e.g., Ready or Witnessed" Text="{x:Bind ViewModel.EditTemplateAutoStatus, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <CheckBox Grid.Column="1" Content="Also set Completed Date to Today" IsChecked="{x:Bind ViewModel.EditTemplateAutoDate, Mode=TwoWay}" VerticalAlignment="Bottom" />
-                            </Grid>
-
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Style="{StaticResource PrimaryActionButtonStyle}" Command="{x:Bind ViewModel.SaveSelectedTemplateCommand}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon Glyph="&#xE74E;" FontSize="12" />
-                                        <TextBlock Text="Save Template" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource DangerActionButtonStyle}" Command="{x:Bind ViewModel.DeleteSelectedTemplateCommand}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon Glyph="&#xE74D;" FontSize="12" />
-                                        <TextBlock Text="Delete Template" />
-                                    </StackPanel>
-                                </Button>
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                HorizontalAlignment="Right"
+                                Margin="0,4,0,0">
+                                <Button
+                                    Content="Revert"
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    ToolTipService.ToolTip="Discard draft edits and reload the last saved templates"
+                                    Command="{x:Bind ViewModel.RevertWizardTemplatesCommand}" />
+                                <Button
+                                    Content="Save Templates"
+                                    Style="{StaticResource PrimaryActionButtonStyle}"
+                                    ToolTipService.ToolTip="Persist draft adds, edits, deletes, and reorder to the local cache"
+                                    Command="{x:Bind ViewModel.SaveWizardTemplatesCommand}" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>

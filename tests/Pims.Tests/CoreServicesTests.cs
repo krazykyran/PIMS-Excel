@@ -30,6 +30,30 @@ public sealed class CoreServicesTests
     }
 
     [Fact]
+    public void DefaultSeedData_WizardTemplates_HaveUniqueOrderPerTargetAndWaitingCoverage()
+    {
+        var templates = DefaultSeedData.GetDefaultWizardTemplates();
+
+        foreach (var group in templates.GroupBy(t => t.TargetField))
+        {
+            var orders = group.Select(t => t.DisplayOrder).ToList();
+            Assert.Equal(orders.Count, orders.Distinct().Count());
+        }
+
+        var waiting = Assert.Single(templates, t => t.Name == "Waiting on Response");
+        Assert.Equal("Waiting", waiting.AutoSetWitnessedStatus);
+
+        var noChange = Assert.Single(templates, t => t.Name == "No Change Needed");
+        Assert.Equal("Waiting", noChange.AutoSetWitnessedStatus);
+
+        var docs = Assert.Single(templates, t => t.Name == "Docs / Screenshots Uploaded");
+        Assert.Equal("Ready", docs.AutoSetWitnessedStatus);
+
+        Assert.True(new NcrItem { WitnessedStatus = "Waiting" }.IsOpen);
+        Assert.False(new NcrItem { WitnessedStatus = "Waiting" }.IsClosed);
+    }
+
+    [Fact]
     public void ItemNumberGenerator_IncrementsHighestSequenceNumber()
     {
         var next = ItemNumberGenerator.NextItemNo(["SFAT-NCR-100", "SFAT-NCR-622", "SFAT-NCR-419"]);

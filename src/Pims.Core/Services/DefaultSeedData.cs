@@ -32,7 +32,7 @@ public static class DefaultSeedData
         AddGroup(LookupField.Responsible, "SGA", "CRC", "GHD/WTA", "JHG", "Other");
         AddGroup(LookupField.Priority, "High", "Medium", "Low", "TBD");
         AddGroup(LookupField.ToBeActionedBy, "SGA", "CRC", "GHD/WTA", "JHG", "Other");
-        AddGroup(LookupField.WitnessedStatus, "Not Ready", "Ready", "Witnessed", "Witnessed / Doc Only", "Doc Only", "TBC @ SAT", "N/A", "RFIP");
+        AddGroup(LookupField.WitnessedStatus, "Not Ready", "Ready", "Waiting", "Witnessed", "Witnessed / Doc Only", "Doc Only", "TBC @ SAT", "N/A", "RFIP");
         AddGroup(LookupField.Signatory, "JH", "MM", "AM", "KM", "OM", "IR", "PS", "TD", "NB", "CJ", "LD", "JT", "JB", "ND");
 
         return list;
@@ -43,14 +43,8 @@ public static class DefaultSeedData
         new()
         {
             Name = "SFAT Core Witness Group",
-            Initials = "JH, MM, AM, KM, OM, IR",
+            Initials = "JH, MM, PS, KM, OM, IR",
             DisplayOrder = 1
-        },
-        new()
-        {
-            Name = "Extended Review Panel",
-            Initials = "JH, MM, KM, OM, IR, PS, TD",
-            DisplayOrder = 2
         }
     ];
 
@@ -114,13 +108,36 @@ public static class DefaultSeedData
         },
         new()
         {
+            Name = "Witnessed / Pending Doc",
+            Description = "Log witness complete status and today's completed date with documentation still pending for CRC review.",
+            TargetField = WizardTargetField.ChangesMade,
+            InsertMode = WizardInsertMode.Append,
+            TemplateText = "{Date} {Initials}: Demonstrated during NCR Witness Meeting. [Outcome / confirmation]. Documentation still pending for CRC review and sign-off.",
+            AutoSetWitnessedStatus = "Witnessed / Doc Only",
+            AutoSetCompletedDateToday = true,
+            DisplayOrder = 3,
+            IsBuiltIn = true
+        },
+        new()
+        {
             Name = "Docs / Screenshots Uploaded",
             Description = "Log evidence uploaded to SharePoint for CRC review.",
             TargetField = WizardTargetField.ChangesMade,
             InsertMode = WizardInsertMode.Append,
             TemplateText = "{Date} {Initials}: Screenshots/documentation captured and uploaded to SharePoint for CRC review and sign-off.",
-            AutoSetWitnessedStatus = "Doc Only",
-            DisplayOrder = 3,
+            AutoSetWitnessedStatus = "Ready",
+            DisplayOrder = 4,
+            IsBuiltIn = true
+        },
+        new()
+        {
+            Name = "Waiting on Response",
+            Description = "Log that progress is blocked pending input and set status to Waiting.",
+            TargetField = WizardTargetField.ChangesMade,
+            InsertMode = WizardInsertMode.Append,
+            TemplateText = "{Date} {Initials}: Waiting on [party / clarification] - [what is needed before progress can continue].",
+            AutoSetWitnessedStatus = "Waiting",
+            DisplayOrder = 5,
             IsBuiltIn = true
         },
         new()
@@ -131,17 +148,18 @@ public static class DefaultSeedData
             InsertMode = WizardInsertMode.Append,
             TemplateText = "{Date} {Initials}: Deferred to SAT - [reason / site test prerequisite].",
             AutoSetWitnessedStatus = "TBC @ SAT",
-            DisplayOrder = 4,
+            DisplayOrder = 6,
             IsBuiltIn = true
         },
         new()
         {
             Name = "No Change Needed",
-            Description = "Log review confirming no change required pending close-out.",
+            Description = "Log review confirming no change required; waiting on CRC close-out confirmation.",
             TargetField = WizardTargetField.ChangesMade,
             InsertMode = WizardInsertMode.Append,
             TemplateText = "{Date} {Initials}: Reviewed - no change required ([reason / Ref NCR-xxx]). CRC to confirm close-out.",
-            DisplayOrder = 5,
+            AutoSetWitnessedStatus = "Waiting",
+            DisplayOrder = 7,
             IsBuiltIn = true
         }
     ];

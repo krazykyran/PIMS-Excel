@@ -53,6 +53,7 @@ public sealed class NcrCacheDbContext : DbContext
         {
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.TargetField, x.DisplayOrder });
+            e.Ignore(x => x.ShowGroupSeparatorBefore);
         });
 
         modelBuilder.Entity<ConnectionProfile>(e =>
