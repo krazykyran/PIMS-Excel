@@ -158,8 +158,10 @@ public static class NcrCacheDiffCalculator
             Items = ordered,
             TotalLocalCount = localItems.Count,
             TotalRemoteCount = remoteItems?.Count ?? 0,
-            PushCount = ordered.Count(x => x.CanPush),
-            PullCount = ordered.Count(x => x.CanPull),
+            // Summary cards count by Kind (not CanPush/CanPull — those also allow
+            // the opposite action on conflicts / either-way diffs).
+            PushCount = ordered.Count(x => x.NeedsPush),
+            PullCount = ordered.Count(x => x.NeedsPull),
             ConflictCount = ordered.Count(x => x.IsConflict),
             InSyncCount = inSyncCount,
             RemoteCompared = remoteCompared,
