@@ -481,47 +481,14 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
                                 }
                             }
 
-                            // Multiline Details / Changes Made need WrapText + row AutoFit;
-                            // otherwise Excel keeps a single-line layout until the formula bar is edited.
-                            dynamic detailsCell = sheet.Range[$"H{targetRow}"];
-                            try
-                            {
-                                detailsCell.WrapText = true;
-                            }
-                            finally
-                            {
-                                ReleaseCom(detailsCell);
-                            }
-
-                            dynamic changesCell = sheet.Range[$"I{targetRow}"];
-                            try
-                            {
-                                changesCell.WrapText = true;
-                            }
-                            finally
-                            {
-                                ReleaseCom(changesCell);
-                            }
+                            // Columns H/I: wrap + re-commit value (formula-bar green-tick equivalent)
+                            // so Excel actually remeasures multiline layout after Value2 row writes.
+                            ApplyWrappedTextCellLayout(sheet, targetRow, "H", item.Details);
+                            ApplyWrappedTextCellLayout(sheet, targetRow, "I", item.ChangesMade);
 
                             if (ContainsExcelLineBreak(item.Details) || ContainsExcelLineBreak(item.ChangesMade))
                             {
-                                dynamic fitAnchor = sheet.Range[$"A{targetRow}"];
-                                try
-                                {
-                                    dynamic entireRow = fitAnchor.EntireRow;
-                                    try
-                                    {
-                                        entireRow.AutoFit();
-                                    }
-                                    finally
-                                    {
-                                        ReleaseCom(entireRow);
-                                    }
-                                }
-                                finally
-                                {
-                                    ReleaseCom(fitAnchor);
-                                }
+                                AutoFitRowHeight(sheet, targetRow);
                             }
                         });
 
@@ -1475,6 +1442,72 @@ public sealed class DesktopExcelComProvider : IRemoteDataProvider, IExcelSession
 
     private static bool ContainsExcelLineBreak(string? value) =>
         !string.IsNullOrEmpty(value) && (value.Contains('\n') || value.Contains('\r'));
+
+    /// <summary>
+    /// Excel stores Alt+Enter breaks as LF. Normalize CRLF/CR so wrap layout is consistent.
+    /// </summary>
+    private static string NormalizeExcelMultiline(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        return value
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n');
+    }
+
+    /// <summary>
+    /// Sets WrapText and re-assigns the cell value so Desktop Excel remeasures layout
+    /// (same effect as editing in the formula bar and confirming with the green tick).
+    /// </summary>
+    private static void ApplyWrappedTextCellLayout(dynamic sheet, int row, string columnLetter, string? text)
+    {
+        dynamic cell = sheet.Range[$"{columnLetter}{row}"];
+        try
+        {
+            cell.WrapText = true;
+            try
+            {
+                // xlTop = -4160 — keeps wrapped lines readable when the row grows.
+                cell.VerticalAlignment = -4160;
+            }
+            catch
+            {
+                // Some Excel builds/locales may reject alignment; wrap + re-commit still helps.
+            }
+
+            var normalized = NormalizeExcelMultiline(text);
+            // Re-commit value after WrapText — required for Excel to refresh visual wrap.
+            cell.Value2 = string.IsNullOrEmpty(normalized) ? string.Empty : normalized;
+        }
+        finally
+        {
+            ReleaseCom(cell);
+        }
+    }
+
+    private static void AutoFitRowHeight(dynamic sheet, int row)
+    {
+        dynamic fitAnchor = sheet.Range[$"A{row}"];
+        try
+        {
+            dynamic entireRow = fitAnchor.EntireRow;
+            try
+            {
+                entireRow.AutoFit();
+            }
+            finally
+            {
+                ReleaseCom(entireRow);
+            }
+        }
+        finally
+        {
+            ReleaseCom(fitAnchor);
+        }
+    }
 
     private static void EnsureWindows()
     {

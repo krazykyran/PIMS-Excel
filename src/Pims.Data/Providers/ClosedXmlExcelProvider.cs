@@ -289,7 +289,11 @@ public sealed class ClosedXmlExcelProvider : IRemoteDataProvider
         ws.Cell(row, 6).Value = item.Priority;
         ws.Cell(row, 7).Value = item.Section;
         ws.Cell(row, 8).Value = item.Details;
+        ws.Cell(row, 8).Style.Alignment.WrapText = true;
+        ws.Cell(row, 8).Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         ws.Cell(row, 9).Value = item.ChangesMade;
+        ws.Cell(row, 9).Style.Alignment.WrapText = true;
+        ws.Cell(row, 9).Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         ws.Cell(row, 10).Value = item.ToBeActionedBy;
         ws.Cell(row, 11).Value = item.WitnessedStatus;
 
