@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:models="using:Pims.Core.Models"
-    Background="{ThemeResource PageCanvasBrush}">
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
     <Grid Padding="20,14,20,20" RowSpacing="12">
         <Grid.RowDefinitions>
@@ -21,7 +21,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="2">
                 <StackPanel Orientation="Horizontal" Spacing="10">
-                    <FontIcon Glyph="&#xE81C;" FontSize="22" Foreground="#0F6CBD" />
+                    <FontIcon Glyph="&#xE81C;" FontSize="22" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                     <TextBlock Text="Cache &amp; Sync Diff" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock
@@ -74,47 +74,47 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="#FFF4E8" BorderBrush="#F0B27A" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <Border Grid.Column="0" Background="{ThemeResource SemanticPushCardBgBrush}" BorderBrush="{ThemeResource SemanticPushCardBorderBrush}" BorderThickness="1" CornerRadius="{ThemeResource ControlCornerRadius}" Padding="10,8">
                         <StackPanel Spacing="2">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE898;" FontSize="12" Foreground="#C8640A" />
-                                <TextBlock Text="To Push" FontSize="11" FontWeight="SemiBold" Foreground="#9E4D07" />
+                                <FontIcon Glyph="&#xE898;" FontSize="12" Foreground="{ThemeResource SemanticPushFgBrush}" />
+                                <TextBlock Text="To Push" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SemanticPushFgStrongBrush}" />
                             </StackPanel>
-                            <TextBlock Text="{x:Bind ViewModel.PushCount, Mode=OneWay}" FontSize="22" FontWeight="Bold" Foreground="#C8640A" />
+                            <TextBlock Text="{x:Bind ViewModel.PushCount, Mode=OneWay}" FontSize="22" FontWeight="Bold" Foreground="{ThemeResource SemanticPushFgBrush}" />
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="1" Background="#E8F7F2" BorderBrush="#7BC9B0" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <Border Grid.Column="1" Background="{ThemeResource SemanticPullCardBgBrush}" BorderBrush="{ThemeResource SemanticPullCardBorderBrush}" BorderThickness="1" CornerRadius="{ThemeResource ControlCornerRadius}" Padding="10,8">
                         <StackPanel Spacing="2">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE896;" FontSize="12" Foreground="#0F7B5F" />
-                                <TextBlock Text="To Pull" FontSize="11" FontWeight="SemiBold" Foreground="#0A5C46" />
+                                <FontIcon Glyph="&#xE896;" FontSize="12" Foreground="{ThemeResource SemanticPullFgBrush}" />
+                                <TextBlock Text="To Pull" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SemanticPullFgStrongBrush}" />
                             </StackPanel>
-                            <TextBlock Text="{x:Bind ViewModel.PullCount, Mode=OneWay}" FontSize="22" FontWeight="Bold" Foreground="#0F7B5F" />
+                            <TextBlock Text="{x:Bind ViewModel.PullCount, Mode=OneWay}" FontSize="22" FontWeight="Bold" Foreground="{ThemeResource SemanticPullFgBrush}" />
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="2" Background="#FDECEA" BorderBrush="#E89B93" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <Border Grid.Column="2" Background="{ThemeResource SemanticConflictCardBgBrush}" BorderBrush="{ThemeResource SemanticConflictCardBorderBrush}" BorderThickness="1" CornerRadius="{ThemeResource ControlCornerRadius}" Padding="10,8">
                         <StackPanel Spacing="2">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE7BA;" FontSize="12" Foreground="#C42B1C" />
-                                <TextBlock Text="Conflicts" FontSize="11" FontWeight="SemiBold" Foreground="#9B1F14" />
+                                <FontIcon Glyph="&#xE7BA;" FontSize="12" Foreground="{ThemeResource SemanticConflictFgBrush}" />
+                                <TextBlock Text="Conflicts" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SemanticConflictFgStrongBrush}" />
                             </StackPanel>
-                            <TextBlock Text="{x:Bind ViewModel.ConflictCount, Mode=OneWay}" FontSize="22" FontWeight="Bold" Foreground="#C42B1C" />
+                            <TextBlock Text="{x:Bind ViewModel.ConflictCount, Mode=OneWay}" FontSize="22" FontWeight="Bold" Foreground="{ThemeResource SemanticConflictFgBrush}" />
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="3" Background="#EEF6FC" BorderBrush="#9DC3E6" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <Border Grid.Column="3" Background="{ThemeResource SemanticSyncCardBgBrush}" BorderBrush="{ThemeResource SemanticSyncCardBorderBrush}" BorderThickness="1" CornerRadius="{ThemeResource ControlCornerRadius}" Padding="10,8">
                         <StackPanel Spacing="2">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE73E;" FontSize="12" Foreground="#0F6CBD" />
-                                <TextBlock Text="In Sync" FontSize="11" FontWeight="SemiBold" Foreground="#0B5394" />
+                                <FontIcon Glyph="&#xE73E;" FontSize="12" Foreground="{ThemeResource SemanticSyncFgBrush}" />
+                                <TextBlock Text="In Sync" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SemanticSyncFgStrongBrush}" />
                             </StackPanel>
-                            <TextBlock Text="{x:Bind ViewModel.InSyncCount, Mode=OneWay}" FontSize="22" FontWeight="Bold" Foreground="#0F6CBD" />
+                            <TextBlock Text="{x:Bind ViewModel.InSyncCount, Mode=OneWay}" FontSize="22" FontWeight="Bold" Foreground="{ThemeResource SemanticSyncFgBrush}" />
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="4" Background="{ThemeResource SubtlePanelSurfaceBrush}" BorderBrush="{ThemeResource CardStrongBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                    <Border Grid.Column="4" Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{ThemeResource ControlCornerRadius}" Padding="10,8">
                         <StackPanel Spacing="2">
                             <TextBlock Text="Local / Remote" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <TextBlock FontSize="18" FontWeight="Bold">
@@ -127,7 +127,7 @@
                 </Grid>
 
                 <!-- Bulk action toolbar -->
-                <Border Grid.Row="1" Background="{ThemeResource ToolbarSurfaceBrush}" BorderBrush="{ThemeResource CardStrongBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                <Border Grid.Row="1" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -214,7 +214,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Background="{ThemeResource ToolbarSurfaceBrush}" BorderBrush="{ThemeResource CardStrongBorderBrush}" BorderThickness="0,0,0,1" Padding="12,10">
+                    <Border Grid.Row="0" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="12,10">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -262,8 +262,8 @@
                                         Padding="10,6"
                                         CornerRadius="6"
                                         BorderThickness="1"
-                                        BorderBrush="{ThemeResource CardStrongBorderBrush}"
-                                        Background="{ThemeResource SubtlePanelSurfaceBrush}">
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
                                         <Grid ColumnSpacing="10" VerticalAlignment="Center">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" MinWidth="120" MaxWidth="180" />
@@ -343,7 +343,7 @@
                                     <Border
                                         CornerRadius="6"
                                         BorderThickness="2"
-                                        BorderBrush="#0F6CBD"
+                                        BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
                                         Background="Transparent"
                                         IsHitTestVisible="False"
                                         Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
@@ -355,10 +355,10 @@
                     <!-- Empty state overlay -->
                     <Border
                         Grid.Row="1"
-                        Background="{ThemeResource CardSurfaceBrush}"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         Visibility="{x:Bind ViewModel.IsEmptyState, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Padding="24">
-                            <FontIcon Glyph="&#xE73E;" FontSize="36" Foreground="#0F6CBD" HorizontalAlignment="Center" />
+                            <FontIcon Glyph="&#xE73E;" FontSize="36" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" HorizontalAlignment="Center" />
                             <TextBlock Text="{x:Bind ViewModel.EmptyStateTitle, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" />
                             <TextBlock Text="{x:Bind ViewModel.EmptyStateDetail, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="280" />
                         </StackPanel>
@@ -375,7 +375,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Background="{ThemeResource ToolbarSurfaceBrush}" BorderBrush="{ThemeResource CardStrongBorderBrush}" BorderThickness="0,0,0,1" Padding="12,10">
+                    <Border Grid.Row="0" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="12,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -388,7 +388,7 @@
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                                     <Run Text="{x:Bind ViewModel.SelectedItemNo, Mode=OneWay}" />
-                                    <Run Text=" — " />
+                                    <Run Text=" - " />
                                     <Run Text="{x:Bind ViewModel.SelectedDirectionLabel, Mode=OneWay}" />
                                 </TextBlock>
                             </StackPanel>
@@ -430,8 +430,8 @@
                         Grid.Row="1"
                         Padding="12,8"
                         ColumnSpacing="8"
-                        Background="{ThemeResource SubtlePanelSurfaceBrush}"
-                        BorderBrush="{ThemeResource CardStrongBorderBrush}"
+                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="0,0,0,1"
                         Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                         <Grid.ColumnDefinitions>
@@ -440,16 +440,16 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Field" FontSize="11" FontWeight="Bold" />
-                        <Border Grid.Column="1" Background="#FFF4E8" CornerRadius="4" Padding="8,4">
+                        <Border Grid.Column="1" Background="{ThemeResource SemanticPushCardBgBrush}" CornerRadius="{ThemeResource ControlCornerRadius}" Padding="8,4">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE8B7;" FontSize="11" Foreground="#C8640A" />
-                                <TextBlock Text="Local Cache" FontSize="11" FontWeight="Bold" Foreground="#9E4D07" />
+                                <FontIcon Glyph="&#xE8B7;" FontSize="11" Foreground="{ThemeResource SemanticPushFgBrush}" />
+                                <TextBlock Text="Local Cache" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource SemanticPushFgStrongBrush}" />
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="2" Background="#E8F7F2" CornerRadius="4" Padding="8,4">
+                        <Border Grid.Column="2" Background="{ThemeResource SemanticPullCardBgBrush}" CornerRadius="{ThemeResource ControlCornerRadius}" Padding="8,4">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE753;" FontSize="11" Foreground="#0F7B5F" />
-                                <TextBlock Text="Remote Source" FontSize="11" FontWeight="Bold" Foreground="#0A5C46" />
+                                <FontIcon Glyph="&#xE753;" FontSize="11" Foreground="{ThemeResource SemanticPullFgBrush}" />
+                                <TextBlock Text="Remote Source" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource SemanticPullFgStrongBrush}" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -475,7 +475,7 @@
                                         <Border
                                             Grid.Column="1"
                                             Background="{x:Bind IsChanged, Converter={StaticResource LocalDiffBg}}"
-                                            BorderBrush="{ThemeResource CardStrongBorderBrush}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                             BorderThickness="1"
                                             CornerRadius="5"
                                             Padding="8,6"
@@ -485,7 +485,7 @@
                                         <Border
                                             Grid.Column="2"
                                             Background="{x:Bind IsChanged, Converter={StaticResource RemoteDiffBg}}"
-                                            BorderBrush="{ThemeResource CardStrongBorderBrush}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                             BorderThickness="1"
                                             CornerRadius="5"
                                             Padding="8,6"

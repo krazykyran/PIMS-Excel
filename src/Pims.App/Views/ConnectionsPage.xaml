@@ -5,7 +5,7 @@
     xmlns:models="using:Pims.Core.Models"
     xmlns:interfaces="using:Pims.Core.Interfaces">
 
-    <ScrollViewer Padding="24,16,24,24" Background="{ThemeResource PageCanvasBrush}">
+    <ScrollViewer Padding="24,16,24,24" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <StackPanel Spacing="18">
             <StackPanel>
                 <TextBlock Text="Connections &amp; Offline Sync" FontSize="24" FontWeight="SemiBold" />
@@ -48,9 +48,9 @@
                                             <Border
                                                 CornerRadius="8"
                                                 Padding="6,1"
-                                                Background="#107C10"
+                                                Background="{ThemeResource SystemFillColorSuccessBrush}"
                                                 Visibility="{x:Bind IsActive, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock Text="Active" Foreground="White" FontSize="10" FontWeight="SemiBold" />
+                                                <TextBlock Text="Active" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" FontSize="10" FontWeight="SemiBold" />
                                             </Border>
                                         </StackPanel>
                                         <TextBlock
@@ -145,7 +145,7 @@
                                 TextWrapping="Wrap"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
-                            <!-- Only when a silent-launch cache URL differs from the pasted link (e.g. :x:/ sharing link → direct .xlsx) -->
+                            <!-- Only when a silent-launch cache URL differs from the pasted link (e.g. :x:/ sharing link ? direct .xlsx) -->
                             <Grid
                                 ColumnSpacing="8"
                                 Visibility="{x:Bind ViewModel.HasDistinctResolvedWorkbookUrl, Mode=OneWay, Converter={StaticResource BoolToVis}}">
@@ -236,7 +236,7 @@
                                         Content="Disconnect"
                                         Style="{StaticResource CompactButtonStyle}"
                                         VerticalAlignment="Center"
-                                        ToolTipService.ToolTip="Detach PIMS from Excel without quitting — Excel is left running. Click Connect to attach again."
+                                        ToolTipService.ToolTip="Detach PIMS from Excel without quitting - Excel is left running. Click Connect to attach again."
                                         IsEnabled="{x:Bind ViewModel.CanDisconnectExcel, Mode=OneWay}"
                                         Command="{x:Bind ViewModel.DisconnectExcelCommand}" />
                                 </Grid>
@@ -323,7 +323,7 @@
                         </StackPanel>
 
                         <!-- Action Buttons -->
-                        <Border Background="{ThemeResource ToolbarSurfaceBrush}" BorderBrush="{ThemeResource CardStrongBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,4,0,0">
+                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,4,0,0">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,4" Command="{x:Bind ViewModel.SaveProfileCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -382,9 +382,9 @@
                         Width="40"
                         Height="40"
                         CornerRadius="20"
-                        Background="#0F6CBD"
+                        Background="{ThemeResource AccentFillColorDefaultBrush}"
                         VerticalAlignment="Center">
-                        <FontIcon Glyph="&#xE81C;" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <FontIcon Glyph="&#xE81C;" FontSize="16" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
 
                     <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">

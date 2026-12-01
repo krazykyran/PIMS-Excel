@@ -55,7 +55,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                    <Button Command="{x:Bind ViewModel.CreateNewNcrCommand}" Style="{StaticResource AccentButtonStyle}" Padding="10,4" FontSize="12">
+                    <Button Command="{x:Bind ViewModel.CreateNewNcrCommand}" Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,4" FontSize="12">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <FontIcon Glyph="&#xE710;" FontSize="11" />
                             <TextBlock Text="New NCR" FontSize="12" />
@@ -65,17 +65,18 @@
                         Content="Full Editor"
                         Style="{StaticResource CompactButtonStyle}"
                         IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}"
-                        Command="{x:Bind ViewModel.OpenFullEditorCommand}" />
-                    <Button Content="Export CSV" Style="{StaticResource CompactButtonStyle}" Click="ExportCsv_Click" />
+                        Command="{x:Bind ViewModel.OpenFullEditorCommand}"
+                        ToolTipService.ToolTip="Open the full editor for the selected NCR" />
+                    <Button
+                        Content="Export CSV"
+                        Style="{StaticResource CompactButtonStyle}"
+                        Click="ExportCsv_Click"
+                        ToolTipService.ToolTip="Export the currently filtered list to CSV (not all records)" />
                     <ToggleButton
+                        Style="{StaticResource CompactToggleButtonStyle}"
                         IsChecked="{x:Bind ViewModel.IsInspectorOpen, Mode=TwoWay}"
-                        Padding="8,4"
-                        FontSize="12"
                         ToolTipService.ToolTip="Show or hide bottom quick-edit pane">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <FontIcon Glyph="&#xE90C;" FontSize="12" />
-                            <TextBlock Text="Bottom Pane" FontSize="11" />
-                        </StackPanel>
+                        <FontIcon Glyph="&#xE90C;" FontSize="12" />
                     </ToggleButton>
                 </StackPanel>
             </Grid>
@@ -237,7 +238,7 @@
                                     <Ellipse
                                         Width="8"
                                         Height="8"
-                                        Fill="#D8820E"
+                                        Fill="{ThemeResource CautionBadgeBrush}"
                                         Visibility="{x:Bind IsDirty, Converter={StaticResource BoolToVis}}"
                                         ToolTipService.ToolTip="Pending sync to remote"
                                         HorizontalAlignment="Center"
@@ -297,7 +298,7 @@
                                 <Border
                                     CornerRadius="8"
                                     Padding="6,1"
-                                    Background="#D8820E"
+                                    Background="{ThemeResource CautionBadgeBrush}"
                                     Visibility="{x:Bind ViewModel.HasUnsavedEditorEdits, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="Unsaved" Foreground="White" FontSize="10" FontWeight="SemiBold" />
                                 </Border>
@@ -321,7 +322,7 @@
                                     Command="{x:Bind ViewModel.SaveLocalCommand}" />
                                 <Button
                                     Content="Save &amp; Sync"
-                                    Style="{StaticResource AccentButtonStyle}"
+                                    Style="{StaticResource PrimaryActionButtonStyle}"
                                     Padding="10,4"
                                     FontSize="12"
                                     IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}"
@@ -520,7 +521,7 @@
                         <Border
                             CornerRadius="8"
                             Padding="6,2"
-                            Background="#D8820E"
+                            Background="{ThemeResource CautionBadgeBrush}"
                             Visibility="{x:Bind ViewModel.HasUnsavedEditorEdits, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="Unsaved edits" Foreground="White" FontSize="10" FontWeight="SemiBold" />
                         </Border>
@@ -530,7 +531,7 @@
                         <Button Content="Revert" Style="{StaticResource CompactButtonStyle}" Command="{x:Bind ViewModel.RevertEditorCommand}" />
                         <Button Content="Save" Style="{StaticResource CompactButtonStyle}" Command="{x:Bind ViewModel.SaveLocalCommand}"
                                 ToolTipService.ToolTip="Save edits to the local SQLite cache (sync separately to push to Excel)" />
-                        <Button Content="Save &amp; Sync" Style="{StaticResource AccentButtonStyle}" Padding="12,4" FontSize="12" Command="{x:Bind ViewModel.SaveAndSyncCommand}" />
+                        <Button Content="Save &amp; Sync" Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,4" FontSize="12" Command="{x:Bind ViewModel.SaveAndSyncCommand}" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -542,7 +543,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- Top card: Raise (A–G) | Sign-off (J–M) -->
+                <!-- Top card: Raise (A-G) | Sign-off (J-M) -->
                 <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
@@ -551,9 +552,9 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Raise NCR fields (Cols A–G) -->
+                        <!-- Raise NCR fields (Cols A-G) -->
                         <StackPanel Grid.Column="0" Spacing="10">
-                            <TextBlock Text="Raise NCR (Cols A–G)" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                            <TextBlock Text="Raise NCR (Cols A-G)" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
 
                             <Grid ColumnSpacing="8" RowSpacing="8">
                                 <Grid.ColumnDefinitions>
@@ -622,9 +623,9 @@
                             VerticalAlignment="Stretch"
                             Margin="0,4" />
 
-                        <!-- Sign-off fields (Cols J–M) -->
+                        <!-- Sign-off fields (Cols J-M) -->
                         <StackPanel Grid.Column="2" Spacing="10">
-                            <TextBlock Text="Sign-off (Cols J–M)" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
+                            <TextBlock Text="Sign-off (Cols J-M)" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
 
                             <Grid ColumnSpacing="8" RowSpacing="8">
                                 <Grid.ColumnDefinitions>

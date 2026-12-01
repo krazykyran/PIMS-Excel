@@ -30,6 +30,7 @@ public sealed partial class RegisterPage : Page
         _state = App.Services.GetRequiredService<AppStateService>();
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Enabled;
+        ViewModel.EnsureSelectedItemVisible += ViewModel_EnsureSelectedItemVisible;
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -47,6 +48,27 @@ public sealed partial class RegisterPage : Page
     {
         base.OnNavigatedFrom(e);
         _state.DataChanged -= State_DataChanged;
+    }
+
+    private void ViewModel_EnsureSelectedItemVisible(object? sender, EventArgs e)
+    {
+        var item = ViewModel.SelectedItem;
+        if (item is null || NcrDataGrid is null)
+        {
+            return;
+        }
+
+        // Wait until the rebuilt rows are realized before scrolling.
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (ViewModel.SelectedItem is null)
+            {
+                return;
+            }
+
+            NcrDataGrid.UpdateLayout();
+            NcrDataGrid.ScrollIntoView(ViewModel.SelectedItem, null);
+        });
     }
 
     private void RestoreSortColumnIndicators()

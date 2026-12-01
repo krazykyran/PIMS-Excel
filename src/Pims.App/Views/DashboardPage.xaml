@@ -16,7 +16,7 @@
                 <StackPanel>
                     <TextBlock Text="SCADA NCR Close-Out Dashboard" FontSize="24" FontWeight="SemiBold" />
                     <TextBlock
-                        Text="Live statistics calculated from local SQLite cache (SCADA columns A–M). Click any count below to filter the NCR Register."
+                        Text="Live statistics calculated from local SQLite cache (SCADA columns A-M). Click any count below to filter the NCR Register."
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         FontSize="13" />
                 </StackPanel>
@@ -43,14 +43,14 @@
                     <StackPanel Spacing="4">
                         <TextBlock Text="Total SCADA Items" Style="{StaticResource FieldLabelStyle}" />
                         <TextBlock Text="{x:Bind ViewModel.TotalItems, Mode=OneWay}" FontSize="28" FontWeight="Bold" />
-                        <TextBlock Text="Rows A–M tracked" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="Rows A-M tracked" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Close-Out Progress" Style="{StaticResource FieldLabelStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.CloseOutPercentageText, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#107C10" />
+                        <TextBlock Text="{x:Bind ViewModel.CloseOutPercentageText, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource StatusClosedBrush}" />
                         <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                             <Run Text="{x:Bind ViewModel.ClosedItems, Mode=OneWay}" />
                             <Run Text=" closed items" />
@@ -61,7 +61,7 @@
                 <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Tapped="NotReadyCard_Tapped">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Not Ready (Open)" Style="{StaticResource FieldLabelStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.NotReadyTotal, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#D13438" />
+                        <TextBlock Text="{x:Bind ViewModel.NotReadyTotal, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource StatusOpenBrush}" />
                         <TextBlock Text="{x:Bind ViewModel.NotReadySplitText, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </Border>
@@ -69,7 +69,7 @@
                 <Border Grid.Column="3" Style="{StaticResource CardBorderStyle}" Tapped="ReadyCard_Tapped">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Ready to Witness" Style="{StaticResource FieldLabelStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.ReadyCount, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#0078D4" />
+                        <TextBlock Text="{x:Bind ViewModel.ReadyCount, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource StatusReadyBrush}" />
                         <TextBlock Text="Awaiting demonstration" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </Border>
@@ -77,7 +77,7 @@
                 <Border Grid.Column="4" Style="{StaticResource CardBorderStyle}" Tapped="SatCard_Tapped">
                     <StackPanel Spacing="4">
                         <TextBlock Text="TBC @ SAT" Style="{StaticResource FieldLabelStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.TbcAtSatCount, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#8764B8" />
+                        <TextBlock Text="{x:Bind ViewModel.TbcAtSatCount, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource StatusSatBrush}" />
                         <TextBlock Text="Deferred to site testing" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </Border>
@@ -85,7 +85,7 @@
                 <Border Grid.Column="5" Style="{StaticResource CardBorderStyle}" Tapped="HighOpenCard_Tapped">
                     <StackPanel Spacing="4">
                         <TextBlock Text="High Priority Open" Style="{StaticResource FieldLabelStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.HighPriorityOpenCount, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="#D8820E" />
+                        <TextBlock Text="{x:Bind ViewModel.HighPriorityOpenCount, Mode=OneWay}" FontSize="28" FontWeight="Bold" Foreground="{ThemeResource StatusWaitingBrush}" />
                         <TextBlock Text="Requires priority action" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </Border>

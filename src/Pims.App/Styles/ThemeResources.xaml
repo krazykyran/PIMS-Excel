@@ -3,30 +3,124 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converters="using:Pims.App.Converters">
 
+    <!--
+      Stage 7: prefer WinUI system brushes for chrome.
+      ThemeDictionaries hold only domain-semantic colors that must flip with Light/Dark.
+    -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="PageCanvasBrush" Color="#EEF2F7" />
-            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="CardStrongBorderBrush" Color="#CBD5E1" />
-            <SolidColorBrush x:Key="ToolbarSurfaceBrush" Color="#E3EAF3" />
-            <SolidColorBrush x:Key="SubtlePanelSurfaceBrush" Color="#F4F7FB" />
-            <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#E2E8F0" />
-            <SolidColorBrush x:Key="SecondaryBtnHoverBrush" Color="#CBD5E1" />
-            <SolidColorBrush x:Key="SecondaryBtnPressedBrush" Color="#B6C3D4" />
-            <SolidColorBrush x:Key="SecondaryBtnBorderBrush" Color="#94A3B8" />
-            <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#0F172A" />
+            <!-- Priority / Witnessed Status badge fills -->
+            <SolidColorBrush x:Key="PriorityHighBrush" Color="#D13438" />
+            <SolidColorBrush x:Key="PriorityMediumBrush" Color="#D8820E" />
+            <SolidColorBrush x:Key="PriorityLowBrush" Color="#107C10" />
+            <SolidColorBrush x:Key="PriorityDefaultBrush" Color="#6E6E6E" />
+
+            <SolidColorBrush x:Key="StatusClosedBrush" Color="#107C10" />
+            <SolidColorBrush x:Key="StatusReadyBrush" Color="#0078D4" />
+            <SolidColorBrush x:Key="StatusOpenBrush" Color="#D13438" />
+            <SolidColorBrush x:Key="StatusWaitingBrush" Color="#D8820E" />
+            <SolidColorBrush x:Key="StatusSatBrush" Color="#8764B8" />
+            <SolidColorBrush x:Key="StatusNeutralBrush" Color="#6E6E6E" />
+
+            <!-- Cache diff semantics -->
+            <SolidColorBrush x:Key="DiffPushBrush" Color="#C8640A" />
+            <SolidColorBrush x:Key="DiffPullBrush" Color="#0F7B5F" />
+            <SolidColorBrush x:Key="DiffConflictBrush" Color="#C42B1C" />
+            <SolidColorBrush x:Key="DiffNeutralBrush" Color="#64748B" />
+            <SolidColorBrush x:Key="DiffLocalChangedBgBrush" Color="#34EA9614" />
+            <SolidColorBrush x:Key="DiffRemoteChangedBgBrush" Color="#2E109B73" />
+            <SolidColorBrush x:Key="DiffUnchangedBgBrush" Color="#0E64748B" />
+
+            <!-- Semantic card / chip surfaces -->
+            <SolidColorBrush x:Key="SemanticPushCardBgBrush" Color="#FFF4E8" />
+            <SolidColorBrush x:Key="SemanticPushCardBorderBrush" Color="#F0B27A" />
+            <SolidColorBrush x:Key="SemanticPushFgBrush" Color="#C8640A" />
+            <SolidColorBrush x:Key="SemanticPushFgStrongBrush" Color="#9E4D07" />
+
+            <SolidColorBrush x:Key="SemanticPullCardBgBrush" Color="#E8F7F2" />
+            <SolidColorBrush x:Key="SemanticPullCardBorderBrush" Color="#7BC9B0" />
+            <SolidColorBrush x:Key="SemanticPullFgBrush" Color="#0F7B5F" />
+            <SolidColorBrush x:Key="SemanticPullFgStrongBrush" Color="#0A5C46" />
+
+            <SolidColorBrush x:Key="SemanticConflictCardBgBrush" Color="#FDECEA" />
+            <SolidColorBrush x:Key="SemanticConflictCardBorderBrush" Color="#E89B93" />
+            <SolidColorBrush x:Key="SemanticConflictFgBrush" Color="#C42B1C" />
+            <SolidColorBrush x:Key="SemanticConflictFgStrongBrush" Color="#9B1F14" />
+
+            <SolidColorBrush x:Key="SemanticSyncCardBgBrush" Color="#EEF6FC" />
+            <SolidColorBrush x:Key="SemanticSyncCardBorderBrush" Color="#9DC3E6" />
+            <SolidColorBrush x:Key="SemanticSyncFgBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="SemanticSyncFgStrongBrush" Color="#0B5394" />
+
+            <SolidColorBrush x:Key="CautionBadgeBrush" Color="#D8820E" />
+
+            <!-- Wizard chips: washed accent blue -->
+            <SolidColorBrush x:Key="WizardChipBgBrush" Color="#D6E8F8" />
+            <SolidColorBrush x:Key="WizardChipBorderBrush" Color="#7EB6E0" />
+            <SolidColorBrush x:Key="WizardChipFgBrush" Color="#0B5394" />
+
+            <!-- Solid action button fills (follow system accent / critical where possible) -->
+            <SolidColorBrush x:Key="PushActionBgBrush" Color="#C8640A" />
+            <SolidColorBrush x:Key="PushActionBorderBrush" Color="#9E4D07" />
+            <SolidColorBrush x:Key="PullActionBgBrush" Color="#0F7B5F" />
+            <SolidColorBrush x:Key="PullActionBorderBrush" Color="#0A5C46" />
+            <SolidColorBrush x:Key="DangerActionBgBrush" Color="#C42B1C" />
+            <SolidColorBrush x:Key="DangerActionBorderBrush" Color="#9B1F14" />
         </ResourceDictionary>
+
         <ResourceDictionary x:Key="Dark">
-            <SolidColorBrush x:Key="PageCanvasBrush" Color="#161920" />
-            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#22262F" />
-            <SolidColorBrush x:Key="CardStrongBorderBrush" Color="#3A4150" />
-            <SolidColorBrush x:Key="ToolbarSurfaceBrush" Color="#1D212A" />
-            <SolidColorBrush x:Key="SubtlePanelSurfaceBrush" Color="#282D38" />
-            <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#333A48" />
-            <SolidColorBrush x:Key="SecondaryBtnHoverBrush" Color="#40495A" />
-            <SolidColorBrush x:Key="SecondaryBtnPressedBrush" Color="#2A303C" />
-            <SolidColorBrush x:Key="SecondaryBtnBorderBrush" Color="#525C70" />
-            <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#F1F5F9" />
+            <SolidColorBrush x:Key="PriorityHighBrush" Color="#FF6B6B" />
+            <SolidColorBrush x:Key="PriorityMediumBrush" Color="#F0A020" />
+            <SolidColorBrush x:Key="PriorityLowBrush" Color="#3DBE3D" />
+            <SolidColorBrush x:Key="PriorityDefaultBrush" Color="#9CA3AF" />
+
+            <SolidColorBrush x:Key="StatusClosedBrush" Color="#3DBE3D" />
+            <SolidColorBrush x:Key="StatusReadyBrush" Color="#4CC2FF" />
+            <SolidColorBrush x:Key="StatusOpenBrush" Color="#FF6B6B" />
+            <SolidColorBrush x:Key="StatusWaitingBrush" Color="#F0A020" />
+            <SolidColorBrush x:Key="StatusSatBrush" Color="#B49AE8" />
+            <SolidColorBrush x:Key="StatusNeutralBrush" Color="#9CA3AF" />
+
+            <SolidColorBrush x:Key="DiffPushBrush" Color="#F0A020" />
+            <SolidColorBrush x:Key="DiffPullBrush" Color="#3DCF9A" />
+            <SolidColorBrush x:Key="DiffConflictBrush" Color="#FF6B6B" />
+            <SolidColorBrush x:Key="DiffNeutralBrush" Color="#94A3B8" />
+            <SolidColorBrush x:Key="DiffLocalChangedBgBrush" Color="#44F0A020" />
+            <SolidColorBrush x:Key="DiffRemoteChangedBgBrush" Color="#3A3DCF9A" />
+            <SolidColorBrush x:Key="DiffUnchangedBgBrush" Color="#1494A3B8" />
+
+            <SolidColorBrush x:Key="SemanticPushCardBgBrush" Color="#3A2A18" />
+            <SolidColorBrush x:Key="SemanticPushCardBorderBrush" Color="#A66B2E" />
+            <SolidColorBrush x:Key="SemanticPushFgBrush" Color="#F0A020" />
+            <SolidColorBrush x:Key="SemanticPushFgStrongBrush" Color="#FFC56B" />
+
+            <SolidColorBrush x:Key="SemanticPullCardBgBrush" Color="#16352C" />
+            <SolidColorBrush x:Key="SemanticPullCardBorderBrush" Color="#2F8F72" />
+            <SolidColorBrush x:Key="SemanticPullFgBrush" Color="#3DCF9A" />
+            <SolidColorBrush x:Key="SemanticPullFgStrongBrush" Color="#7EE0B8" />
+
+            <SolidColorBrush x:Key="SemanticConflictCardBgBrush" Color="#3A1E1C" />
+            <SolidColorBrush x:Key="SemanticConflictCardBorderBrush" Color="#A3544C" />
+            <SolidColorBrush x:Key="SemanticConflictFgBrush" Color="#FF6B6B" />
+            <SolidColorBrush x:Key="SemanticConflictFgStrongBrush" Color="#FF9B94" />
+
+            <SolidColorBrush x:Key="SemanticSyncCardBgBrush" Color="#1A2F42" />
+            <SolidColorBrush x:Key="SemanticSyncCardBorderBrush" Color="#3A6F9A" />
+            <SolidColorBrush x:Key="SemanticSyncFgBrush" Color="#4CC2FF" />
+            <SolidColorBrush x:Key="SemanticSyncFgStrongBrush" Color="#8AD4FF" />
+
+            <SolidColorBrush x:Key="CautionBadgeBrush" Color="#F0A020" />
+
+            <SolidColorBrush x:Key="WizardChipBgBrush" Color="#1A2F42" />
+            <SolidColorBrush x:Key="WizardChipBorderBrush" Color="#3A6F9A" />
+            <SolidColorBrush x:Key="WizardChipFgBrush" Color="#8AD4FF" />
+
+            <SolidColorBrush x:Key="PushActionBgBrush" Color="#C8640A" />
+            <SolidColorBrush x:Key="PushActionBorderBrush" Color="#9E4D07" />
+            <SolidColorBrush x:Key="PullActionBgBrush" Color="#0F7B5F" />
+            <SolidColorBrush x:Key="PullActionBorderBrush" Color="#0A5C46" />
+            <SolidColorBrush x:Key="DangerActionBgBrush" Color="#C42B1C" />
+            <SolidColorBrush x:Key="DangerActionBorderBrush" Color="#9B1F14" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
@@ -41,19 +135,20 @@
     <converters:ChangedToLocalDiffBrushConverter x:Key="LocalDiffBg" />
     <converters:ChangedToRemoteDiffBrushConverter x:Key="RemoteDiffBg" />
 
+    <!-- System-backed surfaces (same on every page) -->
     <Style x:Key="CardBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource CardSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource CardStrongBorderBrush}" />
+        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         <Setter Property="Padding" Value="14" />
     </Style>
 
     <Style x:Key="SubtlePanelStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource SubtlePanelSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource CardStrongBorderBrush}" />
+        <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         <Setter Property="Padding" Value="10,8" />
     </Style>
 
@@ -80,35 +175,132 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="Padding" Value="8,4,8,4" />
-        <!-- Editable ComboBox focus uses an inner TextBox; keep it at the same compact size. -->
         <Setter Property="TextBoxStyle" Value="{StaticResource CompactTextBoxStyle}" />
     </Style>
 
+    <!-- Size-only secondary buttons: inherit WinUI default look/theme -->
     <Style x:Key="CompactButtonStyle" TargetType="Button">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="9,4" />
-        <Setter Property="Background" Value="{ThemeResource SecondaryBtnBgBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource SecondaryBtnBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Foreground" Value="{ThemeResource SecondaryBtnFgBrush}" />
+        <Setter Property="MinHeight" Value="28" />
     </Style>
 
-    <!-- High-Contrast Semantic Action Button Styles (solid fills so actions stay findable) -->
-    <Style x:Key="SecondaryActionButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{ThemeResource SecondaryBtnBgBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource SecondaryBtnFgBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource SecondaryBtnBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
+    <Style x:Key="SecondaryActionButtonStyle" TargetType="Button" BasedOn="{StaticResource CompactButtonStyle}">
         <Setter Property="Padding" Value="11,6" />
-        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
+    <!-- Rounded like primary/compact buttons (default ToggleButton chrome is square). -->
+    <Style x:Key="CompactToggleButtonStyle" TargetType="ToggleButton">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+        <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid>
+                        <VisualStateManager.VisualStateGroups>
+                            <!-- WinUI ToggleButton uses combined checked states in CommonStates. -->
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="Background">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ControlFillColorSecondaryBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="Background">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ControlFillColorTertiaryBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="Opacity" To="0.45" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Checked">
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="Background">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="BorderBrush">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentPresenter" Storyboard.TargetProperty="Foreground">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPointerOver">
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="Background">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource AccentFillColorSecondaryBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="BorderBrush">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource AccentFillColorSecondaryBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentPresenter" Storyboard.TargetProperty="Foreground">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPressed">
+                                    <Storyboard>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="Background">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource AccentFillColorTertiaryBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="BorderBrush">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource AccentFillColorTertiaryBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentPresenter" Storyboard.TargetProperty="Foreground">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="CheckedDisabled">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="Opacity" To="0.45" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border
+                            x:Name="RootBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                            <ContentPresenter
+                                x:Name="ContentPresenter"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                ContentTransitions="{TemplateBinding ContentTransitions}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Foreground="{TemplateBinding Foreground}"
+                                AutomationProperties.AccessibilityView="Raw" />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!--
-      Colored action buttons use a light template so content (TextBlock / FontIcon)
-      inherits Button.Foreground. WinUI's default template paints from ButtonForeground*
-      theme brushes and leaves nested content dark on solid fills.
+      Colored action buttons use a light template so nested TextBlock / FontIcon
+      inherit Button.Foreground (WinUI default template often leaves them dark).
     -->
     <ControlTemplate x:Key="SolidActionButtonTemplate" TargetType="Button">
         <Grid>
@@ -151,12 +343,13 @@
         </Grid>
     </ControlTemplate>
 
+    <!-- Primary = system accent -->
     <Style x:Key="PrimaryActionButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="#0F6CBD" />
-        <Setter Property="Foreground" Value="White" />
-        <Setter Property="BorderBrush" Value="#0B5394" />
+        <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -166,11 +359,11 @@
     </Style>
 
     <Style x:Key="PushActionButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="#C8640A" />
+        <Setter Property="Background" Value="{ThemeResource PushActionBgBrush}" />
         <Setter Property="Foreground" Value="White" />
-        <Setter Property="BorderBrush" Value="#9E4D07" />
+        <Setter Property="BorderBrush" Value="{ThemeResource PushActionBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -180,11 +373,11 @@
     </Style>
 
     <Style x:Key="PullActionButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="#0F7B5F" />
+        <Setter Property="Background" Value="{ThemeResource PullActionBgBrush}" />
         <Setter Property="Foreground" Value="White" />
-        <Setter Property="BorderBrush" Value="#0A5C46" />
+        <Setter Property="BorderBrush" Value="{ThemeResource PullActionBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -194,11 +387,11 @@
     </Style>
 
     <Style x:Key="DangerActionButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="#C42B1C" />
+        <Setter Property="Background" Value="{ThemeResource SystemFillColorCriticalBrush}" />
         <Setter Property="Foreground" Value="White" />
-        <Setter Property="BorderBrush" Value="#9B1F14" />
+        <Setter Property="BorderBrush" Value="{ThemeResource SystemFillColorCriticalBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -208,12 +401,18 @@
     </Style>
 
     <Style x:Key="WizardChipButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource WizardChipBgBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource WizardChipFgBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource WizardChipBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="8,2" />
         <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Margin" Value="0,0,4,4" />
-        <Setter Property="Background" Value="{ThemeResource SecondaryBtnBgBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource SecondaryBtnBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template" Value="{StaticResource SolidActionButtonTemplate}" />
     </Style>
 </ResourceDictionary>

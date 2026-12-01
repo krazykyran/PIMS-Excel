@@ -8,7 +8,7 @@
         <StackPanel Spacing="18" MaxWidth="1100" HorizontalAlignment="Left">
 
             <StackPanel Spacing="4">
-                <TextBlock Text="Settings — Lookups, Wizards &amp; Preferences" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock Text="Settings - Lookups, Wizards &amp; Preferences" FontSize="24" FontWeight="SemiBold" />
                 <TextBlock
                     Text="Manage constrained cell dropdown lists, signatory witness presets, quick-template wizard buttons, and personal defaults."
                     TextWrapping="Wrap"

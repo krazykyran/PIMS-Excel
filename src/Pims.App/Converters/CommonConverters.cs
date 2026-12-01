@@ -1,4 +1,3 @@
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
@@ -45,20 +44,29 @@ public sealed class DateOnlyToStringConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+internal static class ThemeBrushLookup
+{
+    public static Brush Get(string key, Color fallback)
+    {
+        if (Application.Current?.Resources.TryGetValue(key, out var value) == true &&
+            value is Brush brush)
+        {
+            return brush;
+        }
+
+        return new SolidColorBrush(fallback);
+    }
+}
+
 public sealed class PriorityToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush HighBrush = new(Color.FromArgb(255, 209, 52, 56));
-    private static readonly SolidColorBrush MediumBrush = new(Color.FromArgb(255, 216, 130, 14));
-    private static readonly SolidColorBrush LowBrush = new(Color.FromArgb(255, 16, 124, 16));
-    private static readonly SolidColorBrush DefaultBrush = new(Color.FromArgb(255, 110, 110, 110));
-
     public object Convert(object value, Type targetType, object parameter, string language) =>
         (value as string)?.Trim().ToUpperInvariant() switch
         {
-            "HIGH" => HighBrush,
-            "MEDIUM" => MediumBrush,
-            "LOW" => LowBrush,
-            _ => DefaultBrush
+            "HIGH" => ThemeBrushLookup.Get("PriorityHighBrush", Color.FromArgb(255, 209, 52, 56)),
+            "MEDIUM" => ThemeBrushLookup.Get("PriorityMediumBrush", Color.FromArgb(255, 216, 130, 14)),
+            "LOW" => ThemeBrushLookup.Get("PriorityLowBrush", Color.FromArgb(255, 16, 124, 16)),
+            _ => ThemeBrushLookup.Get("PriorityDefaultBrush", Color.FromArgb(255, 110, 110, 110))
         };
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
@@ -67,20 +75,17 @@ public sealed class PriorityToBrushConverter : IValueConverter
 
 public sealed class StatusToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush ClosedBrush = new(Color.FromArgb(255, 16, 124, 16));
-    private static readonly SolidColorBrush ReadyBrush = new(Color.FromArgb(255, 0, 120, 212));
-    private static readonly SolidColorBrush OpenBrush = new(Color.FromArgb(255, 209, 52, 56));
-    private static readonly SolidColorBrush SatBrush = new(Color.FromArgb(255, 135, 100, 184));
-    private static readonly SolidColorBrush NeutralBrush = new(Color.FromArgb(255, 110, 110, 110));
-
     public object Convert(object value, Type targetType, object parameter, string language) =>
         (value as string)?.Trim().ToUpperInvariant() switch
         {
-            "WITNESSED" or "WITNESSED / DOC ONLY" or "DOC ONLY" => ClosedBrush,
-            "READY" => ReadyBrush,
-            "NOT READY" or "RFIP" => OpenBrush,
-            "TBC @ SAT" => SatBrush,
-            _ => NeutralBrush
+            "WITNESSED" or "WITNESSED / DOC ONLY" or "DOC ONLY" =>
+                ThemeBrushLookup.Get("StatusClosedBrush", Color.FromArgb(255, 16, 124, 16)),
+            "READY" => ThemeBrushLookup.Get("StatusReadyBrush", Color.FromArgb(255, 0, 120, 212)),
+            "NOT READY" or "RFIP" =>
+                ThemeBrushLookup.Get("StatusOpenBrush", Color.FromArgb(255, 209, 52, 56)),
+            "WAITING" => ThemeBrushLookup.Get("StatusWaitingBrush", Color.FromArgb(255, 216, 130, 14)),
+            "TBC @ SAT" => ThemeBrushLookup.Get("StatusSatBrush", Color.FromArgb(255, 135, 100, 184)),
+            _ => ThemeBrushLookup.Get("StatusNeutralBrush", Color.FromArgb(255, 110, 110, 110))
         };
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
@@ -106,21 +111,19 @@ public sealed class ProviderTypeToLabelConverter : IValueConverter
 
 public sealed class CacheDiffKindToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush PushBrush = new(Color.FromArgb(255, 200, 100, 10));     // #C8640A
-    private static readonly SolidColorBrush PullBrush = new(Color.FromArgb(255, 15, 123, 95));      // #0F7B5F
-    private static readonly SolidColorBrush ConflictBrush = new(Color.FromArgb(255, 196, 43, 28));  // #C42B1C
-    private static readonly SolidColorBrush NeutralBrush = new(Color.FromArgb(255, 100, 116, 139));
-
     public object Convert(object value, Type targetType, object parameter, string language) =>
         value is CacheDiffKind kind
             ? kind switch
             {
-                CacheDiffKind.LocalAdded or CacheDiffKind.LocalModified => PushBrush,
-                CacheDiffKind.RemoteAdded or CacheDiffKind.RemoteModified => PullBrush,
-                CacheDiffKind.Conflict => ConflictBrush,
-                _ => NeutralBrush
+                CacheDiffKind.LocalAdded or CacheDiffKind.LocalModified =>
+                    ThemeBrushLookup.Get("DiffPushBrush", Color.FromArgb(255, 200, 100, 10)),
+                CacheDiffKind.RemoteAdded or CacheDiffKind.RemoteModified =>
+                    ThemeBrushLookup.Get("DiffPullBrush", Color.FromArgb(255, 15, 123, 95)),
+                CacheDiffKind.Conflict =>
+                    ThemeBrushLookup.Get("DiffConflictBrush", Color.FromArgb(255, 196, 43, 28)),
+                _ => ThemeBrushLookup.Get("DiffNeutralBrush", Color.FromArgb(255, 100, 116, 139))
             }
-            : NeutralBrush;
+            : ThemeBrushLookup.Get("DiffNeutralBrush", Color.FromArgb(255, 100, 116, 139));
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException();
@@ -128,11 +131,10 @@ public sealed class CacheDiffKindToBrushConverter : IValueConverter
 
 public sealed class ChangedToLocalDiffBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush ChangedBrush = new(Color.FromArgb(52, 234, 150, 20));
-    private static readonly SolidColorBrush UnchangedBrush = new(Color.FromArgb(14, 100, 116, 139));
-
     public object Convert(object value, Type targetType, object parameter, string language) =>
-        value is true ? ChangedBrush : UnchangedBrush;
+        value is true
+            ? ThemeBrushLookup.Get("DiffLocalChangedBgBrush", Color.FromArgb(52, 234, 150, 20))
+            : ThemeBrushLookup.Get("DiffUnchangedBgBrush", Color.FromArgb(14, 100, 116, 139));
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException();
@@ -140,11 +142,10 @@ public sealed class ChangedToLocalDiffBrushConverter : IValueConverter
 
 public sealed class ChangedToRemoteDiffBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush ChangedBrush = new(Color.FromArgb(46, 16, 155, 115));
-    private static readonly SolidColorBrush UnchangedBrush = new(Color.FromArgb(14, 100, 116, 139));
-
     public object Convert(object value, Type targetType, object parameter, string language) =>
-        value is true ? ChangedBrush : UnchangedBrush;
+        value is true
+            ? ThemeBrushLookup.Get("DiffRemoteChangedBgBrush", Color.FromArgb(46, 16, 155, 115))
+            : ThemeBrushLookup.Get("DiffUnchangedBgBrush", Color.FromArgb(14, 100, 116, 139));
 
     public object ConvertBack(object value, Type targetType, object parameter, string language) =>
         throw new NotSupportedException();

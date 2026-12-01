@@ -49,10 +49,10 @@
                     <TextBlock Text="What is PIMS?" Style="{StaticResource SectionHeaderTextStyle}" Margin="0" />
                     <TextBlock
                         TextWrapping="Wrap"
-                        Text="PIMS (Project Issue Management System) is a WinUI 3 desktop front-end for the CWSS1 Software FAT Non-Conformance Register (SCADA worksheet columns A–M). It keeps a fast offline SQLite cache so you can search, filter, and edit on site, then connect to Excel, SharePoint, or SQL when you are ready to sync." />
+                        Text="PIMS (Project Issue Management System) is a WinUI 3 desktop front-end for the CWSS1 Software FAT Non-Conformance Register (SCADA worksheet columns A-M). It keeps a fast offline SQLite cache so you can search, filter, and edit on site, then connect to Excel, SharePoint, or SQL when you are ready to sync." />
                     <TextBlock Text="How data flows" FontWeight="SemiBold" Margin="0,4,0,0" />
                     <StackPanel Spacing="4">
-                        <TextBlock TextWrapping="Wrap" Text="• Register and Settings save to the local SQLite cache first — you can edit while disconnected." />
+                        <TextBlock TextWrapping="Wrap" Text="• Register and Settings save to the local SQLite cache first - you can edit while disconnected." />
                         <TextBlock TextWrapping="Wrap" Text="• Connect / Sync (title bar) or Test (Connections) explicitly opens or attaches to the remote. Cache &amp; Diff never auto-launches Excel." />
                         <TextBlock TextWrapping="Wrap" Text="• SharePoint via Desktop Excel needs no Entra Client ID: attach if the workbook is already open, or launch on Connect. Closing PIMS leaves Excel running." />
                         <TextBlock TextWrapping="Wrap" Text="• Cache &amp; Diff compares local vs remote when connected and lets you push or pull per item." />
@@ -102,11 +102,11 @@
                     <TextBlock
                         TextWrapping="Wrap"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="PIMS syncs the CWSS1 Software FAT NCR register by fixed column positions. Keep the layout below stable — rearranging columns is the main way to break Connect / Sync / Cache Diff." />
+                        Text="PIMS syncs the CWSS1 Software FAT NCR register by fixed column positions. Keep the layout below stable - rearranging columns is the main way to break Connect / Sync / Cache Diff." />
 
                     <Border
-                        Background="{ThemeResource SubtlePanelSurfaceBrush}"
-                        BorderBrush="{ThemeResource CardStrongBorderBrush}"
+                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
                         CornerRadius="6"
                         Padding="12,10">
@@ -122,7 +122,7 @@
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Text="SCADA sheet — columns A–M (fixed positions)" FontWeight="SemiBold" FontSize="13" />
+                    <TextBlock Text="SCADA sheet - columns A-M (fixed positions)" FontWeight="SemiBold" FontSize="13" />
                     <TextBlock
                         TextWrapping="Wrap"
                         FontSize="12"
@@ -145,7 +145,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <TextBlock Text="DropDown sheet — choice lists (fixed positions)" FontWeight="SemiBold" FontSize="13" Margin="0,6,0,0" />
+                    <TextBlock Text="DropDown sheet - choice lists (fixed positions)" FontWeight="SemiBold" FontSize="13" Margin="0,6,0,0" />
                     <TextBlock
                         TextWrapping="Wrap"
                         FontSize="12"
@@ -181,8 +181,8 @@
 
                     <!-- Simple relationship strip -->
                     <Border
-                        Background="{ThemeResource SubtlePanelSurfaceBrush}"
-                        BorderBrush="{ThemeResource CardStrongBorderBrush}"
+                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1"
                         CornerRadius="6"
                         Padding="12,10">

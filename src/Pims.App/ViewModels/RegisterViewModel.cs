@@ -28,6 +28,12 @@ public sealed partial class RegisterViewModel : ObservableObject
     private bool _suppressEditorSideEffects;
     private string? _sortColumn;
     private NcrSortDirection _sortDirection = NcrSortDirection.None;
+    private string? _lastSelectedItemNo;
+
+    /// <summary>
+    /// Raised after the grid items are rebuilt so the view can keep the selection scrolled into view.
+    /// </summary>
+    public event EventHandler? EnsureSelectedItemVisible;
 
     public RegisterViewModel(
         ILocalCacheRepository cache,
@@ -114,6 +120,11 @@ public sealed partial class RegisterViewModel : ObservableObject
 
     partial void OnSelectedItemChanged(NcrItem? value)
     {
+        if (!string.IsNullOrWhiteSpace(value?.ItemNo))
+        {
+            _lastSelectedItemNo = value.ItemNo;
+        }
+
         LoadIntoEditor(value);
     }
 
@@ -305,7 +316,9 @@ public sealed partial class RegisterViewModel : ObservableObject
 
         var criteria = BuildCurrentFilterCriteria();
 
-        var currentItemNo = SelectedItem?.ItemNo;
+        // Prefer the live selection; fall back to last known item in case focus moved to search
+        // and briefly cleared DataGrid selection before the filter refresh ran.
+        var preferredItemNo = SelectedItem?.ItemNo ?? _lastSelectedItemNo;
         var results = await _cache.SearchAndFilterAsync(criteria);
         var sorted = NcrItemSorter.Sort(results, _sortColumn, _sortDirection);
 
@@ -318,17 +331,9 @@ public sealed partial class RegisterViewModel : ObservableObject
         var openCount = sorted.Count(x => x.IsOpen);
         ResultSummary = $"{sorted.Count} items ({openCount} open)";
 
-        if (!string.IsNullOrEmpty(currentItemNo))
-        {
-            SelectedItem = Items.FirstOrDefault(x => x.ItemNo == currentItemNo);
-        }
-
-        if (SelectedItem is null && Items.Count > 0)
-        {
-            SelectedItem = Items[0];
-        }
-
+        RestoreSelection(preferredItemNo);
         PersistSessionState();
+        RaiseEnsureSelectedItemVisible();
     }
 
     public void SetSort(string? columnKey, NcrSortDirection direction)
@@ -336,7 +341,7 @@ public sealed partial class RegisterViewModel : ObservableObject
         _sortColumn = direction == NcrSortDirection.None ? null : columnKey;
         _sortDirection = direction;
 
-        var currentItemNo = SelectedItem?.ItemNo;
+        var preferredItemNo = SelectedItem?.ItemNo ?? _lastSelectedItemNo;
         var sorted = NcrItemSorter.Sort(Items, _sortColumn, _sortDirection);
 
         Items.Clear();
@@ -345,12 +350,31 @@ public sealed partial class RegisterViewModel : ObservableObject
             Items.Add(item);
         }
 
-        if (!string.IsNullOrEmpty(currentItemNo))
+        RestoreSelection(preferredItemNo);
+        PersistSessionState();
+        RaiseEnsureSelectedItemVisible();
+    }
+
+    private void RestoreSelection(string? preferredItemNo)
+    {
+        if (!string.IsNullOrEmpty(preferredItemNo))
         {
-            SelectedItem = Items.FirstOrDefault(x => x.ItemNo == currentItemNo);
+            SelectedItem = Items.FirstOrDefault(x =>
+                string.Equals(x.ItemNo, preferredItemNo, StringComparison.OrdinalIgnoreCase));
         }
 
-        PersistSessionState();
+        if (SelectedItem is null && Items.Count > 0)
+        {
+            SelectedItem = Items[0];
+        }
+    }
+
+    private void RaiseEnsureSelectedItemVisible()
+    {
+        if (SelectedItem is not null)
+        {
+            EnsureSelectedItemVisible?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void PersistSessionState()
@@ -370,7 +394,7 @@ public sealed partial class RegisterViewModel : ObservableObject
         _suppressFilterReload = true;
         try
         {
-            SearchQuery = string.Empty;
+            // Clear only the facet dropdowns; leave the top search box alone.
             CategoryFilter.ClearCommitted(raiseApplied: false);
             TypeFilter.ClearCommitted(raiseApplied: false);
             PriorityFilter.ClearCommitted(raiseApplied: false);
@@ -475,6 +499,7 @@ public sealed partial class RegisterViewModel : ObservableObject
         await _state.RefreshHeaderStateAsync();
         _state.NotifyDataChanged();
 
+        SearchQuery = string.Empty;
         await ClearFiltersAsync();
         SelectedItem = Items.FirstOrDefault(x => x.ItemNo == saved.ItemNo) ?? saved;
         IsInspectorOpen = true;
