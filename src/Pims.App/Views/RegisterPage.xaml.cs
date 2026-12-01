@@ -158,9 +158,25 @@ public sealed partial class RegisterPage : Page
 
     private async void StarButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: NcrItem item })
+        if (sender is not FrameworkElement { DataContext: NcrItem item })
         {
-            await ViewModel.ToggleStarAsync(item);
+            return;
+        }
+
+        var itemNo = item.ItemNo;
+        await ViewModel.ToggleStarAsync(item);
+
+        // Keep focus on the toggled row (except when it left the Starred-only list).
+        if (ViewModel.OnlyStarredFilter && !item.IsStarred)
+        {
+            return;
+        }
+
+        var match = ViewModel.Items.FirstOrDefault(x =>
+            string.Equals(x.ItemNo, itemNo, StringComparison.OrdinalIgnoreCase));
+        if (match is not null && !ReferenceEquals(ViewModel.SelectedItem, match))
+        {
+            ViewModel.SelectedItem = match;
         }
     }
 

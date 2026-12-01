@@ -1,10 +1,15 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
 namespace Pims.Core.Models;
 
 /// <summary>
 /// Represents a single row in the CWSS1 Software FAT NCR Register (SCADA worksheet, columns A-M).
 /// </summary>
-public sealed class NcrItem
+public sealed class NcrItem : INotifyPropertyChanged
 {
+    private bool _isStarred;
+
     public int Id { get; set; }
 
     // Column A: Item No. (e.g., SFAT-NCR-100)
@@ -56,8 +61,27 @@ public sealed class NcrItem
 
     /// <summary>
     /// Local-only projection from <see cref="StarredNcrItem"/>; not persisted on NcrItems and never synced.
+    /// Raises change notifications so Register star glyphs update immediately.
     /// </summary>
-    public bool IsStarred { get; set; }
+    public bool IsStarred
+    {
+        get => _isStarred;
+        set
+        {
+            if (_isStarred == value)
+            {
+                return;
+            }
+
+            _isStarred = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
     public bool IsClosed => WitnessedStatus is
         "Witnessed" or

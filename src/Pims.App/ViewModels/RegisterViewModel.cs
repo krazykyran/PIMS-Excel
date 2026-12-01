@@ -846,46 +846,69 @@ public sealed partial class RegisterViewModel : ObservableObject
             return;
         }
 
+        var preferredItemNo = item.ItemNo;
+        var previouslySelectedNo = SelectedItem?.ItemNo;
         var next = !item.IsStarred;
         await _cache.SetStarredAsync(item.ItemNo, next);
+
+        // Mutate in place — IsStarred raises PropertyChanged so star glyphs refresh.
         item.IsStarred = next;
 
-        // Force DataGrid row refresh (NcrItem is not observable).
-        var index = Items.IndexOf(item);
-        if (index >= 0)
+        // Keep the same instance in Items up to date if DataContext was a different reference.
+        for (var i = 0; i < Items.Count; i++)
         {
-            Items.RemoveAt(index);
-            if (!OnlyStarredFilter || next)
+            if (!ReferenceEquals(Items[i], item) &&
+                string.Equals(Items[i].ItemNo, preferredItemNo, StringComparison.OrdinalIgnoreCase))
             {
-                Items.Insert(index, item);
+                Items[i].IsStarred = next;
             }
-        }
-        else if (OnlyStarredFilter && next)
-        {
-            await ApplyFiltersAsync();
-            return;
-        }
-
-        if (SelectedItem is not null &&
-            string.Equals(SelectedItem.ItemNo, item.ItemNo, StringComparison.OrdinalIgnoreCase))
-        {
-            SelectedIsStarred = next;
-            SelectedItem = item;
         }
 
         if (OnlyStarredFilter && !next)
         {
-            ResultSummary = $"{Items.Count} items ({Items.Count(x => x.IsOpen)} open)";
-            PersistSessionState();
-            if (SelectedItem is null && Items.Count > 0)
+            var index = -1;
+            for (var i = 0; i < Items.Count; i++)
             {
-                SelectedItem = Items[0];
+                if (string.Equals(Items[i].ItemNo, preferredItemNo, StringComparison.OrdinalIgnoreCase))
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            if (index >= 0)
+            {
+                Items.RemoveAt(index);
+            }
+
+            ResultSummary = $"{Items.Count} items ({Items.Count(x => x.IsOpen)} open)";
+
+            if (Items.Count == 0)
+            {
+                SelectedItem = null;
+                SelectedIsStarred = false;
+            }
+            else if (string.Equals(previouslySelectedNo, preferredItemNo, StringComparison.OrdinalIgnoreCase))
+            {
+                var fallbackIndex = Math.Min(Math.Max(index, 0), Items.Count - 1);
+                SelectedItem = Items[fallbackIndex];
+            }
+            else if (!string.IsNullOrEmpty(previouslySelectedNo))
+            {
+                SelectedItem = Items.FirstOrDefault(x =>
+                    string.Equals(x.ItemNo, previouslySelectedNo, StringComparison.OrdinalIgnoreCase));
             }
         }
         else
         {
-            PersistSessionState();
+            if (SelectedItem is not null &&
+                string.Equals(SelectedItem.ItemNo, preferredItemNo, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectedIsStarred = next;
+            }
         }
+
+        PersistSessionState();
     }
 
     [RelayCommand]
