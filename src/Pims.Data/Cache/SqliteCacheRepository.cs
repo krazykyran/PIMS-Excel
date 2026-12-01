@@ -22,6 +22,7 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
         await db.Database.EnsureCreatedAsync(ct);
         await db.EnsureFts5SchemaAsync(ct);
         await db.EnsureConnectionProfileSchemaAsync(ct);
+        await db.EnsureStarredSchemaAsync(ct);
 
         if (!await db.UserPreferences.AnyAsync(ct))
         {
@@ -31,6 +32,10 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
         if (!await db.LookupOptions.AnyAsync(ct))
         {
             db.LookupOptions.AddRange(DefaultSeedData.GetDefaultLookups());
+        }
+        else
+        {
+            await EnsureMissingDefaultLookupsAsync(db, ct);
         }
 
         if (!await db.SignatoryPresets.AnyAsync(ct))
@@ -75,6 +80,25 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
         await using var db = await _contextFactory.CreateDbContextAsync(ct);
 
         IQueryable<NcrItem> query = db.NcrItems.AsNoTracking();
+
+        var itemNoTokens = ItemNoListMatcher.ParseTokens(criteria.ItemNoListQuery);
+        if (itemNoTokens.Count > 0)
+        {
+            var candidates = await db.NcrItems.AsNoTracking()
+                .Select(x => new { x.Id, x.ItemNo })
+                .ToListAsync(ct);
+            var matchedIds = candidates
+                .Where(x => ItemNoListMatcher.MatchesAny(x.ItemNo, itemNoTokens))
+                .Select(x => x.Id)
+                .ToList();
+
+            if (matchedIds.Count == 0)
+            {
+                return [];
+            }
+
+            query = query.Where(x => matchedIds.Contains(x.Id));
+        }
 
         // FTS5 full-text search when query text is provided
         if (!string.IsNullOrWhiteSpace(criteria.SearchQuery))
@@ -162,10 +186,93 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
             query = query.Where(x => x.IsDirty || x.IsNew);
         }
 
-        return await query
+        if (criteria.OnlyStarred)
+        {
+            var starredNos = await db.StarredNcrItems
+                .AsNoTracking()
+                .Select(x => x.ItemNo)
+                .ToListAsync(ct);
+            if (starredNos.Count == 0)
+            {
+                return [];
+            }
+
+            query = query.Where(x => starredNos.Contains(x.ItemNo));
+        }
+
+        var results = await query
             .OrderBy(x => x.ExcelRowNumber ?? int.MaxValue)
             .ThenBy(x => x.ItemNo)
             .ToListAsync(ct);
+
+        await HydrateStarredAsync(db, results, ct);
+        return results;
+    }
+
+    public async Task<IReadOnlySet<string>> GetStarredItemNosAsync(CancellationToken ct = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(ct);
+        var nos = await db.StarredNcrItems.AsNoTracking().Select(x => x.ItemNo).ToListAsync(ct);
+        return new HashSet<string>(nos, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public async Task SetStarredAsync(string itemNo, bool starred, CancellationToken ct = default)
+    {
+        var trimmed = (itemNo ?? string.Empty).Trim();
+        if (trimmed.Length == 0)
+        {
+            return;
+        }
+
+        await using var db = await _contextFactory.CreateDbContextAsync(ct);
+        var existing = await db.StarredNcrItems.FirstOrDefaultAsync(x => x.ItemNo == trimmed, ct);
+
+        if (starred)
+        {
+            if (existing is null)
+            {
+                db.StarredNcrItems.Add(new StarredNcrItem
+                {
+                    ItemNo = trimmed,
+                    StarredUtc = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync(ct);
+            }
+        }
+        else if (existing is not null)
+        {
+            db.StarredNcrItems.Remove(existing);
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    public async Task ClearAllStarsAsync(CancellationToken ct = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(ct);
+        await db.StarredNcrItems.ExecuteDeleteAsync(ct);
+    }
+
+    private static async Task HydrateStarredAsync(
+        NcrCacheDbContext db,
+        IReadOnlyList<NcrItem> items,
+        CancellationToken ct)
+    {
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        var starred = await db.StarredNcrItems.AsNoTracking().Select(x => x.ItemNo).ToListAsync(ct);
+        if (starred.Count == 0)
+        {
+            return;
+        }
+
+        var set = new HashSet<string>(starred, StringComparer.OrdinalIgnoreCase);
+        foreach (var item in items)
+        {
+            item.IsStarred = set.Contains(item.ItemNo);
+        }
     }
 
     public async Task<NcrItem?> GetByItemNoAsync(string itemNo, CancellationToken ct = default)
@@ -708,6 +815,64 @@ public sealed class SqliteCacheRepository : ILocalCacheRepository
         }
 
         return ids;
+    }
+
+    /// <summary>
+    /// Inserts any DefaultSeedData lookup values missing from an existing cache
+    /// (e.g. new Witnessed Status options added in a later app version).
+    /// </summary>
+    private static async Task EnsureMissingDefaultLookupsAsync(NcrCacheDbContext db, CancellationToken ct)
+    {
+        var existing = await db.LookupOptions
+            .Select(x => new { x.Field, x.Value })
+            .ToListAsync(ct);
+
+        var existingByField = existing
+            .GroupBy(x => x.Field)
+            .ToDictionary(
+                g => g.Key,
+                g => new HashSet<string>(g.Select(x => x.Value), StringComparer.OrdinalIgnoreCase));
+
+        var maxOrderByField = await db.LookupOptions
+            .GroupBy(x => x.Field)
+            .Select(g => new { Field = g.Key, MaxOrder = g.Max(x => x.DisplayOrder) })
+            .ToDictionaryAsync(x => x.Field, x => x.MaxOrder, ct);
+
+        var added = false;
+        foreach (var seed in DefaultSeedData.GetDefaultLookups())
+        {
+            if (existingByField.TryGetValue(seed.Field, out var values) &&
+                values.Contains(seed.Value))
+            {
+                continue;
+            }
+
+            var nextOrder = maxOrderByField.TryGetValue(seed.Field, out var max) ? max + 1 : seed.DisplayOrder;
+            maxOrderByField[seed.Field] = nextOrder;
+
+            db.LookupOptions.Add(new LookupOption
+            {
+                Field = seed.Field,
+                Value = seed.Value,
+                DisplayOrder = nextOrder,
+                IsFromRemote = false,
+                IsEnabled = true
+            });
+
+            if (!existingByField.TryGetValue(seed.Field, out values))
+            {
+                values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                existingByField[seed.Field] = values;
+            }
+
+            values.Add(seed.Value);
+            added = true;
+        }
+
+        if (added)
+        {
+            await db.SaveChangesAsync(ct);
+        }
     }
 
     private static string BuildFts5Query(string input)

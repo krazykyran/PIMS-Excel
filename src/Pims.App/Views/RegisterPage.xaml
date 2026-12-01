@@ -25,7 +25,8 @@
             <!-- Row 0: Compact Search, Quick Presets & Primary Actions -->
             <Grid Grid.Row="0" ColumnSpacing="6">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="290" />
+                    <ColumnDefinition Width="250" />
+                    <ColumnDefinition Width="170" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -40,12 +41,22 @@
                     TextChanged="SearchBox_TextChanged"
                     QuerySubmitted="SearchBox_QuerySubmitted" />
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <TextBox
+                    x:Name="ItemNoListBox"
+                    Grid.Column="1"
+                    FontSize="12"
+                    PlaceholderText="Item Nos: 100, 205"
+                    Text="{x:Bind ViewModel.ItemNoListQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    TextChanged="ItemNoListBox_TextChanged"
+                    ToolTipService.ToolTip="Comma-separated Item Nos (numbers only; prefix optional)" />
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                     <Button Content="All" Style="{StaticResource CompactButtonStyle}" Click="QuickPreset_Click" Tag="All" />
                     <Button Content="Open Only" Style="{StaticResource CompactButtonStyle}" Click="QuickPreset_Click" Tag="Open" />
                     <Button Content="Ready" Style="{StaticResource CompactButtonStyle}" Click="QuickPreset_Click" Tag="Ready" />
                     <Button Content="High Open" Style="{StaticResource CompactButtonStyle}" Click="QuickPreset_Click" Tag="High" />
                     <Button Content="Unsynced" Style="{StaticResource CompactButtonStyle}" Click="QuickPreset_Click" Tag="Dirty" />
+                    <Button Content="Starred" Style="{StaticResource CompactButtonStyle}" Click="QuickPreset_Click" Tag="Starred" />
                     <TextBlock
                         Text="{x:Bind ViewModel.ResultSummary, Mode=OneWay}"
                         VerticalAlignment="Center"
@@ -54,7 +65,7 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
                     <Button Command="{x:Bind ViewModel.CreateNewNcrCommand}" Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,4" FontSize="12">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <FontIcon Glyph="&#xE710;" FontSize="11" />
@@ -153,6 +164,32 @@
                     Sorting="NcrDataGrid_Sorting"
                     DoubleTapped="NcrDataGrid_DoubleTapped">
                     <controls:DataGrid.Columns>
+                        <controls:DataGridTemplateColumn Header="" Tag="IsStarred" CanUserSort="False" Width="36">
+                            <controls:DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="models:NcrItem">
+                                    <Button
+                                        Padding="2"
+                                        MinWidth="28"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Click="StarButton_Click"
+                                        ToolTipService.ToolTip="Star / unstar (local only)">
+                                        <Grid>
+                                            <FontIcon
+                                                Glyph="&#xE735;"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource StarFilledBrush}"
+                                                Visibility="{x:Bind IsStarred, Converter={StaticResource BoolToVis}}" />
+                                            <FontIcon
+                                                Glyph="&#xE734;"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource StarOutlineBrush}"
+                                                Visibility="{x:Bind IsStarred, Converter={StaticResource InverseBoolToVis}}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </controls:DataGridTemplateColumn.CellTemplate>
+                        </controls:DataGridTemplateColumn>
                         <controls:DataGridTextColumn Header="Item No." Tag="ItemNo" CanUserSort="True" Binding="{Binding ItemNo}" Width="104" FontSize="12" />
                         <controls:DataGridTextColumn Header="Date" Tag="Date" CanUserSort="True" Binding="{Binding Date, Converter={StaticResource DateOnlyStr}}" Width="80" FontSize="12" />
                         <controls:DataGridTextColumn Header="Category" Tag="Category" CanUserSort="True" Binding="{Binding Category}" Width="86" FontSize="12" />
@@ -293,6 +330,27 @@
                         BorderThickness="0,0,0,1">
                         <Grid>
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button
+                                    Padding="4"
+                                    MinWidth="28"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.ToggleSelectedStarCommand}"
+                                    ToolTipService.ToolTip="Star / unstar (local only)">
+                                    <Grid>
+                                        <FontIcon
+                                            Glyph="&#xE735;"
+                                            FontSize="13"
+                                            Foreground="{ThemeResource StarFilledBrush}"
+                                            Visibility="{x:Bind ViewModel.SelectedIsStarred, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                                        <FontIcon
+                                            Glyph="&#xE734;"
+                                            FontSize="13"
+                                            Foreground="{ThemeResource StarOutlineBrush}"
+                                            Visibility="{x:Bind ViewModel.SelectedIsStarred, Mode=OneWay, Converter={StaticResource InverseBoolToVis}}" />
+                                    </Grid>
+                                </Button>
                                 <TextBlock Text="{x:Bind ViewModel.EditItemNo, Mode=OneWay}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
                                 <TextBlock Text="{x:Bind ViewModel.EditRowMetaText, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                                 <Border
@@ -516,7 +574,28 @@
                         </Button>
                         <Button Content="Prev" Style="{StaticResource CompactButtonStyle}" Command="{x:Bind ViewModel.SelectPreviousItemCommand}" />
                         <Button Content="Next" Style="{StaticResource CompactButtonStyle}" Command="{x:Bind ViewModel.SelectNextItemCommand}" />
-                        <TextBlock Text="{x:Bind ViewModel.EditItemNo, Mode=OneWay}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0,0,0" />
+                        <Button
+                            Padding="4"
+                            MinWidth="28"
+                            Margin="6,0,0,0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Command="{x:Bind ViewModel.ToggleSelectedStarCommand}"
+                            ToolTipService.ToolTip="Star / unstar (local only)">
+                            <Grid>
+                                <FontIcon
+                                    Glyph="&#xE735;"
+                                    FontSize="14"
+                                    Foreground="{ThemeResource StarFilledBrush}"
+                                    Visibility="{x:Bind ViewModel.SelectedIsStarred, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                                <FontIcon
+                                    Glyph="&#xE734;"
+                                    FontSize="14"
+                                    Foreground="{ThemeResource StarOutlineBrush}"
+                                    Visibility="{x:Bind ViewModel.SelectedIsStarred, Mode=OneWay, Converter={StaticResource InverseBoolToVis}}" />
+                            </Grid>
+                        </Button>
+                        <TextBlock Text="{x:Bind ViewModel.EditItemNo, Mode=OneWay}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
                         <TextBlock Text="{x:Bind ViewModel.EditRowMetaText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                         <Border
                             CornerRadius="8"

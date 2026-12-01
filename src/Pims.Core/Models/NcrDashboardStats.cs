@@ -6,6 +6,11 @@ public sealed class NcrFilterCriteria
 
     public string? SearchQuery { get; set; }
 
+    /// <summary>
+    /// Comma/newline-separated Item No list (numbers or full ids). Empty/null = no Item No list filter.
+    /// </summary>
+    public string? ItemNoListQuery { get; set; }
+
     /// <summary>Empty/null = no filter. Match any selected value (OR).</summary>
     public IReadOnlyList<string>? Categories { get; set; }
     public IReadOnlyList<string>? Types { get; set; }
@@ -17,9 +22,11 @@ public sealed class NcrFilterCriteria
 
     public bool OnlyOpen { get; set; }
     public bool OnlyDirty { get; set; }
+    public bool OnlyStarred { get; set; }
 
     public bool HasAnyFilter =>
         !string.IsNullOrWhiteSpace(SearchQuery) ||
+        !string.IsNullOrWhiteSpace(ItemNoListQuery) ||
         HasValues(Categories) ||
         HasValues(Types) ||
         HasValues(Responsibles) ||
@@ -28,7 +35,8 @@ public sealed class NcrFilterCriteria
         HasValues(Sections) ||
         HasValues(WitnessedStatuses) ||
         OnlyOpen ||
-        OnlyDirty;
+        OnlyDirty ||
+        OnlyStarred;
 
     public static IReadOnlyList<string>? One(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : new[] { value.Trim() };

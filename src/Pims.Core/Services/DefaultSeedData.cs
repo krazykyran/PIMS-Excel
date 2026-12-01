@@ -32,7 +32,7 @@ public static class DefaultSeedData
         AddGroup(LookupField.Responsible, "SGA", "CRC", "GHD/WTA", "JHG", "Other");
         AddGroup(LookupField.Priority, "High", "Medium", "Low", "TBD");
         AddGroup(LookupField.ToBeActionedBy, "SGA", "CRC", "GHD/WTA", "JHG", "Other");
-        AddGroup(LookupField.WitnessedStatus, "Not Ready", "Ready", "Waiting", "Witnessed", "Witnessed / Doc Only", "Doc Only", "TBC @ SAT", "N/A", "RFIP");
+        AddGroup(LookupField.WitnessedStatus, "Not Ready", "Ready", "Waiting", "Witnessed", "Witnessed / Doc Only", "Doc Only", "TBC @ SAT", "N/A", "RFIP", "Variation");
         AddGroup(LookupField.Signatory, "JH", "MM", "AM", "KM", "OM", "IR", "PS", "TD", "NB", "CJ", "LD", "JT", "JB", "ND");
 
         return list;

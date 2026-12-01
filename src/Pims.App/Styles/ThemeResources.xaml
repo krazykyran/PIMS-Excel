@@ -53,6 +53,8 @@
             <SolidColorBrush x:Key="SemanticSyncFgStrongBrush" Color="#0B5394" />
 
             <SolidColorBrush x:Key="CautionBadgeBrush" Color="#D8820E" />
+            <SolidColorBrush x:Key="StarFilledBrush" Color="#FFB900" />
+            <SolidColorBrush x:Key="StarOutlineBrush" Color="#C0C0C0" />
 
             <!-- Wizard chips: washed accent blue -->
             <SolidColorBrush x:Key="WizardChipBgBrush" Color="#D6E8F8" />
@@ -110,6 +112,8 @@
             <SolidColorBrush x:Key="SemanticSyncFgStrongBrush" Color="#8AD4FF" />
 
             <SolidColorBrush x:Key="CautionBadgeBrush" Color="#F0A020" />
+            <SolidColorBrush x:Key="StarFilledBrush" Color="#FFD54F" />
+            <SolidColorBrush x:Key="StarOutlineBrush" Color="#8A8A8A" />
 
             <SolidColorBrush x:Key="WizardChipBgBrush" Color="#1A2F42" />
             <SolidColorBrush x:Key="WizardChipBorderBrush" Color="#3A6F9A" />

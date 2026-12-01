@@ -19,7 +19,8 @@ public static class NcrStatsCalculator
         "Waiting",
         "TBC @ SAT",
         "N/A",
-        "RFIP"
+        "RFIP",
+        "Variation"
     ];
 
     public static NcrDashboardStats Calculate(IEnumerable<NcrItem> sourceItems, int topSectionLimit = 10)

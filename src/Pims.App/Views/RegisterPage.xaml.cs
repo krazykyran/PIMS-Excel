@@ -18,6 +18,7 @@ public sealed partial class RegisterPage : Page
     public RegisterViewModel ViewModel { get; }
     private readonly AppStateService _state;
     private CancellationTokenSource? _searchDebounceCts;
+    private CancellationTokenSource? _itemNoListDebounceCts;
 
     // Horizontal drag-resize state for the bottom quick-edit pane
     private bool _isDraggingSplitter;
@@ -132,6 +133,35 @@ public sealed partial class RegisterPage : Page
     private async void SearchBox_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
         await ViewModel.ApplyFiltersAsync();
+    }
+
+    private async void ItemNoListBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (sender is TextBox box)
+        {
+            ViewModel.ItemNoListQuery = box.Text ?? string.Empty;
+        }
+
+        _itemNoListDebounceCts?.Cancel();
+        _itemNoListDebounceCts = new CancellationTokenSource();
+        var token = _itemNoListDebounceCts.Token;
+
+        try
+        {
+            await Task.Delay(220, token);
+            await ViewModel.ApplyFiltersAsync();
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    private async void StarButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: NcrItem item })
+        {
+            await ViewModel.ToggleStarAsync(item);
+        }
     }
 
     private async void QuickPreset_Click(object sender, RoutedEventArgs e)

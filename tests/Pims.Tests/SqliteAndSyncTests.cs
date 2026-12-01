@@ -69,6 +69,85 @@ public sealed class SqliteAndSyncTests : IDisposable
     }
 
     [Fact]
+    public async Task ItemNoListFilter_MatchesTrailingNumbersAndFullIds()
+    {
+        await _repo.InitializeAsync();
+
+        await _repo.SaveItemLocallyAsync(new NcrItem
+        {
+            ItemNo = "SFAT-NCR-100",
+            Category = "PLC / SCADA",
+            Type = "NC",
+            Priority = "High",
+            WitnessedStatus = "Not Ready"
+        });
+        await _repo.SaveItemLocallyAsync(new NcrItem
+        {
+            ItemNo = "SFAT-NCR-205",
+            Category = "PLC / SCADA",
+            Type = "CR",
+            Priority = "Medium",
+            WitnessedStatus = "Ready"
+        });
+        await _repo.SaveItemLocallyAsync(new NcrItem
+        {
+            ItemNo = "SFAT-NCR-1100",
+            Category = "PLC / SCADA",
+            Type = "Note",
+            Priority = "Low",
+            WitnessedStatus = "Witnessed"
+        });
+
+        var byNumbers = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { ItemNoListQuery = "100, 205" });
+        Assert.Equal(2, byNumbers.Count);
+        Assert.Contains(byNumbers, x => x.ItemNo == "SFAT-NCR-100");
+        Assert.Contains(byNumbers, x => x.ItemNo == "SFAT-NCR-205");
+        Assert.DoesNotContain(byNumbers, x => x.ItemNo == "SFAT-NCR-1100");
+
+        var byFull = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { ItemNoListQuery = "SFAT-NCR-205" });
+        Assert.Single(byFull);
+        Assert.Equal("SFAT-NCR-205", byFull[0].ItemNo);
+
+        var leadingZeros = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { ItemNoListQuery = "0100" });
+        Assert.Single(leadingZeros);
+        Assert.Equal("SFAT-NCR-100", leadingZeros[0].ItemNo);
+    }
+
+    [Fact]
+    public async Task Stars_PersistAndFilter_WithoutMarkingDirty()
+    {
+        await _repo.InitializeAsync();
+
+        var saved = await _repo.SaveItemLocallyAsync(new NcrItem
+        {
+            ItemNo = "SFAT-NCR-300",
+            Category = "PLC / SCADA",
+            Type = "NC",
+            Priority = "High",
+            WitnessedStatus = "Not Ready"
+        }, markDirty: false);
+
+        Assert.False(saved.IsDirty);
+        Assert.False(saved.IsNew);
+
+        await _repo.SetStarredAsync(saved.ItemNo, starred: true);
+
+        var starred = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { OnlyStarred = true });
+        Assert.Single(starred);
+        Assert.Equal("SFAT-NCR-300", starred[0].ItemNo);
+        Assert.True(starred[0].IsStarred);
+        Assert.False(starred[0].IsDirty);
+
+        var reloaded = await _repo.GetByItemNoAsync(saved.ItemNo);
+        Assert.NotNull(reloaded);
+        Assert.False(reloaded.IsDirty);
+
+        await _repo.SetStarredAsync(saved.ItemNo, starred: false);
+        var afterUnstar = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { OnlyStarred = true });
+        Assert.Empty(afterUnstar);
+    }
+
+    [Fact]
     public async Task SyncService_DetectsAndResolvesConflicts_AndMigratesToTarget()
     {
         await _repo.InitializeAsync();

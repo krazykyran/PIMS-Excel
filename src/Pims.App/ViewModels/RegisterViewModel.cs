@@ -87,8 +87,11 @@ public sealed partial class RegisterViewModel : ObservableObject
 
     // Search & filter state
     [ObservableProperty] private string _searchQuery = string.Empty;
+    [ObservableProperty] private string _itemNoListQuery = string.Empty;
     [ObservableProperty] private bool _onlyOpenFilter;
     [ObservableProperty] private bool _onlyDirtyFilter;
+    [ObservableProperty] private bool _onlyStarredFilter;
+    [ObservableProperty] private bool _selectedIsStarred;
     [ObservableProperty] private string _resultSummary = "0 items";
     [ObservableProperty] private bool _isInspectorOpen = true;
 
@@ -125,6 +128,7 @@ public sealed partial class RegisterViewModel : ObservableObject
             _lastSelectedItemNo = value.ItemNo;
         }
 
+        SelectedIsStarred = value?.IsStarred == true;
         LoadIntoEditor(value);
     }
 
@@ -201,6 +205,7 @@ public sealed partial class RegisterViewModel : ObservableObject
         try
         {
             SearchQuery = filter.SearchQuery ?? string.Empty;
+            ItemNoListQuery = filter.ItemNoListQuery ?? string.Empty;
             CategoryFilter.SetCommitted(filter.Categories);
             TypeFilter.SetCommitted(filter.Types);
             PriorityFilter.SetCommitted(filter.Priorities);
@@ -216,6 +221,7 @@ public sealed partial class RegisterViewModel : ObservableObject
 
             OnlyOpenFilter = filter.OnlyOpen;
             OnlyDirtyFilter = filter.OnlyDirty;
+            OnlyStarredFilter = filter.OnlyStarred;
 
             if (filter.OnlyOpen)
             {
@@ -394,15 +400,17 @@ public sealed partial class RegisterViewModel : ObservableObject
         _suppressFilterReload = true;
         try
         {
-            // Clear only the facet dropdowns; leave the top search box alone.
+            // Clear facet dropdowns + Item No list / star shortcut; leave the FTS search box alone.
             CategoryFilter.ClearCommitted(raiseApplied: false);
             TypeFilter.ClearCommitted(raiseApplied: false);
             PriorityFilter.ClearCommitted(raiseApplied: false);
             SectionFilter.ClearCommitted(raiseApplied: false);
             OwnerFilter.ClearCommitted(raiseApplied: false);
             StatusFilter.ClearCommitted(raiseApplied: false);
+            ItemNoListQuery = string.Empty;
             OnlyOpenFilter = false;
             OnlyDirtyFilter = false;
+            OnlyStarredFilter = false;
         }
         finally
         {
@@ -425,6 +433,7 @@ public sealed partial class RegisterViewModel : ObservableObject
             PriorityFilter.ClearCommitted(raiseApplied: false);
             OnlyOpenFilter = false;
             OnlyDirtyFilter = false;
+            OnlyStarredFilter = false;
 
             switch (preset)
             {
@@ -433,6 +442,7 @@ public sealed partial class RegisterViewModel : ObservableObject
                     TypeFilter.ClearCommitted(raiseApplied: false);
                     SectionFilter.ClearCommitted(raiseApplied: false);
                     OwnerFilter.ClearCommitted(raiseApplied: false);
+                    ItemNoListQuery = string.Empty;
                     break;
                 case "Open":
                     SetOpenStatusFilterUi();
@@ -448,6 +458,9 @@ public sealed partial class RegisterViewModel : ObservableObject
                     break;
                 case "Dirty":
                     OnlyDirtyFilter = true;
+                    break;
+                case "Starred":
+                    OnlyStarredFilter = true;
                     break;
             }
         }
@@ -500,6 +513,7 @@ public sealed partial class RegisterViewModel : ObservableObject
         _state.NotifyDataChanged();
 
         SearchQuery = string.Empty;
+        ItemNoListQuery = string.Empty;
         await ClearFiltersAsync();
         SelectedItem = Items.FirstOrDefault(x => x.ItemNo == saved.ItemNo) ?? saved;
         IsInspectorOpen = true;
@@ -824,9 +838,71 @@ public sealed partial class RegisterViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
+    public async Task ToggleStarAsync(NcrItem? item)
+    {
+        if (item is null || string.IsNullOrWhiteSpace(item.ItemNo))
+        {
+            return;
+        }
+
+        var next = !item.IsStarred;
+        await _cache.SetStarredAsync(item.ItemNo, next);
+        item.IsStarred = next;
+
+        // Force DataGrid row refresh (NcrItem is not observable).
+        var index = Items.IndexOf(item);
+        if (index >= 0)
+        {
+            Items.RemoveAt(index);
+            if (!OnlyStarredFilter || next)
+            {
+                Items.Insert(index, item);
+            }
+        }
+        else if (OnlyStarredFilter && next)
+        {
+            await ApplyFiltersAsync();
+            return;
+        }
+
+        if (SelectedItem is not null &&
+            string.Equals(SelectedItem.ItemNo, item.ItemNo, StringComparison.OrdinalIgnoreCase))
+        {
+            SelectedIsStarred = next;
+            SelectedItem = item;
+        }
+
+        if (OnlyStarredFilter && !next)
+        {
+            ResultSummary = $"{Items.Count} items ({Items.Count(x => x.IsOpen)} open)";
+            PersistSessionState();
+            if (SelectedItem is null && Items.Count > 0)
+            {
+                SelectedItem = Items[0];
+            }
+        }
+        else
+        {
+            PersistSessionState();
+        }
+    }
+
+    [RelayCommand]
+    public async Task ToggleSelectedStarAsync()
+    {
+        if (SelectedItem is null)
+        {
+            return;
+        }
+
+        await ToggleStarAsync(SelectedItem);
+    }
+
     private NcrFilterCriteria BuildCurrentFilterCriteria() => new()
     {
         SearchQuery = SearchQuery,
+        ItemNoListQuery = ItemNoListQuery,
         Categories = ToCriteriaList(CategoryFilter),
         Types = ToCriteriaList(TypeFilter),
         Priorities = ToCriteriaList(PriorityFilter),
@@ -836,7 +912,8 @@ public sealed partial class RegisterViewModel : ObservableObject
         WitnessedStatuses = OnlyOpenFilter ? null : ToCriteriaList(StatusFilter),
         Sections = ToCriteriaList(SectionFilter),
         OnlyOpen = OnlyOpenFilter,
-        OnlyDirty = OnlyDirtyFilter
+        OnlyDirty = OnlyDirtyFilter,
+        OnlyStarred = OnlyStarredFilter
     };
 
     private static IReadOnlyList<string>? ToCriteriaList(MultiSelectFilterFacet facet)

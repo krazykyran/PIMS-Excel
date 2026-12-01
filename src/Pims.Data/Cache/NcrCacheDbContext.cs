@@ -17,6 +17,7 @@ public sealed class NcrCacheDbContext : DbContext
     public DbSet<ConnectionProfile> ConnectionProfiles => Set<ConnectionProfile>();
     public DbSet<UserPreferences> UserPreferences => Set<UserPreferences>();
     public DbSet<PendingSyncChange> PendingSyncChanges => Set<PendingSyncChange>();
+    public DbSet<StarredNcrItem> StarredNcrItems => Set<StarredNcrItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,8 +34,15 @@ public sealed class NcrCacheDbContext : DbContext
             e.HasIndex(x => x.Priority);
             e.HasIndex(x => x.Section);
             e.HasIndex(x => x.IsDirty);
+            e.Ignore(x => x.IsStarred);
             e.Property(x => x.Date).HasConversion(nullableDateOnlyConverter);
             e.Property(x => x.CompletedDate).HasConversion(nullableDateOnlyConverter);
+        });
+
+        modelBuilder.Entity<StarredNcrItem>(e =>
+        {
+            e.HasKey(x => x.ItemNo);
+            e.Property(x => x.ItemNo).HasMaxLength(64);
         });
 
         modelBuilder.Entity<LookupOption>(e =>
@@ -281,5 +289,21 @@ public sealed class NcrCacheDbContext : DbContext
                 await conn.CloseAsync();
             }
         }
+    }
+
+    /// <summary>
+    /// Idempotently creates the local-only StarredNcrItems table for existing caches
+    /// where EnsureCreated already ran before Stage 8.
+    /// </summary>
+    public async Task EnsureStarredSchemaAsync(CancellationToken ct = default)
+    {
+        const string sql = """
+            CREATE TABLE IF NOT EXISTS "StarredNcrItems" (
+                "ItemNo" TEXT NOT NULL CONSTRAINT "PK_StarredNcrItems" PRIMARY KEY,
+                "StarredUtc" TEXT NOT NULL
+            );
+            """;
+
+        await Database.ExecuteSqlRawAsync(sql, ct);
     }
 }

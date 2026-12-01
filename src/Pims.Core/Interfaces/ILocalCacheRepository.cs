@@ -18,6 +18,11 @@ public interface ILocalCacheRepository
     Task<IReadOnlyList<PendingSyncChange>> GetPendingChangesAsync(CancellationToken ct = default);
     Task<IReadOnlyList<string>> GetDistinctSectionsAsync(CancellationToken ct = default);
 
+    // Local-only stars (never synced)
+    Task<IReadOnlySet<string>> GetStarredItemNosAsync(CancellationToken ct = default);
+    Task SetStarredAsync(string itemNo, bool starred, CancellationToken ct = default);
+    Task ClearAllStarsAsync(CancellationToken ct = default);
+
     // Lookups & Signatories
     Task<IReadOnlyList<LookupOption>> GetLookupOptionsAsync(LookupField? field = null, CancellationToken ct = default);
     Task SyncRemoteLookupsAsync(IReadOnlyDictionary<LookupField, IReadOnlyList<string>> remoteLookups, CancellationToken ct = default);

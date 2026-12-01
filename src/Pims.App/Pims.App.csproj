@@ -15,7 +15,7 @@
     <EnablePreviewMsixTooling>false</EnablePreviewMsixTooling>
 
     <!-- Product identity (Windows file properties + About page) -->
-    <Version>1.0.7</Version>
+    <Version>1.0.8</Version>
     <Product>PIMS - Project Issue Management System</Product>
     <AssemblyTitle>PIMS</AssemblyTitle>
     <Authors>Kyran McGlasson</Authors>

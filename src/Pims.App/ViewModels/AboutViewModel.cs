@@ -54,7 +54,7 @@ public sealed partial class AboutViewModel : ObservableObject
 
     public ObservableCollection<string> RelationshipNotes { get; } =
     [
-        "Most links are logical, not SQL foreign keys — e.g. PendingSyncChanges.ItemNo ↔ NcrItems.ItemNo; FTS rowid ↔ NcrItems.Id.",
+        "Most links are logical, not SQL foreign keys — e.g. PendingSyncChanges.ItemNo ↔ NcrItems.ItemNo; StarredNcrItems.ItemNo ↔ NcrItems.ItemNo; FTS rowid ↔ NcrItems.Id.",
         "LookupOptions, SignatoryPresets, and WizardTemplates assist editing; they do not cascade-delete NCR rows.",
         "Exactly one ConnectionProfiles row should be IsActive for Connect / Sync / Cache compare.",
         "NcrItems dates are stored as yyyy-MM-dd strings via EF Core value converters."
@@ -242,6 +242,18 @@ public sealed partial class AboutViewModel : ObservableObject
             [
                 new() { Name = "rowid", Description = "Maps to NcrItems.Id" },
                 new() { Name = "ItemNo, Section, Details, ChangesMade, Signed", Description = "Indexed text columns" }
+            ]
+        },
+        new SchemaTableInfo
+        {
+            Name = "StarredNcrItems",
+            Purpose = "Local-only star markers for personal working sets. Never synced to Excel / SharePoint / SQL.",
+            KeysAndIndexes = "PK ItemNo",
+            RelationshipNotes = "Logical link to NcrItems via ItemNo (not an FK).",
+            Columns =
+            [
+                new() { Name = "ItemNo", Description = "Starred NCR item key" },
+                new() { Name = "StarredUtc", Description = "When the star was set" }
             ]
         },
         new SchemaTableInfo

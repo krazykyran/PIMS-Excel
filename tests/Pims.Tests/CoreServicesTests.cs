@@ -54,6 +54,19 @@ public sealed class CoreServicesTests
     }
 
     [Fact]
+    public void ItemNoListMatcher_ParsesAndMatchesTrailingNumbers()
+    {
+        var tokens = ItemNoListMatcher.ParseTokens("100, 205\nSFAT-NCR-310,, ");
+        Assert.Equal(["100", "205", "SFAT-NCR-310"], tokens);
+
+        Assert.True(ItemNoListMatcher.MatchesAny("SFAT-NCR-100", tokens));
+        Assert.True(ItemNoListMatcher.MatchesAny("SFAT-NCR-205", ["205"]));
+        Assert.True(ItemNoListMatcher.MatchesAny("SFAT-NCR-310", ["SFAT-NCR-310"]));
+        Assert.False(ItemNoListMatcher.MatchesAny("SFAT-NCR-1100", ["100"]));
+        Assert.True(ItemNoListMatcher.MatchesAny("SFAT-NCR-100", ["0100"]));
+    }
+
+    [Fact]
     public void ItemNumberGenerator_IncrementsHighestSequenceNumber()
     {
         var next = ItemNumberGenerator.NextItemNo(["SFAT-NCR-100", "SFAT-NCR-622", "SFAT-NCR-419"]);

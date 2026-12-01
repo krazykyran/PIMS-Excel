@@ -37,7 +37,7 @@ public sealed class NcrItem
     // Column J: To be Actioned By (SGA, CRC, GHD/WTA, JHG, Other)
     public string ToBeActionedBy { get; set; } = string.Empty;
 
-    // Column K: Witnessed Status (Not Ready, Ready, Waiting, Witnessed, Witnessed / Doc Only, Doc Only, TBC @ SAT, N/A, RFIP)
+    // Column K: Witnessed Status (Not Ready, Ready, Waiting, Witnessed, Witnessed / Doc Only, Doc Only, TBC @ SAT, N/A, RFIP, Variation)
     public string WitnessedStatus { get; set; } = string.Empty;
 
     // Column L: Completed Date
@@ -53,6 +53,11 @@ public sealed class NcrItem
     public DateTime LastModifiedUtc { get; set; } = DateTime.UtcNow;
     public bool IsDirty { get; set; }
     public bool IsNew { get; set; }
+
+    /// <summary>
+    /// Local-only projection from <see cref="StarredNcrItem"/>; not persisted on NcrItems and never synced.
+    /// </summary>
+    public bool IsStarred { get; set; }
 
     public bool IsClosed => WitnessedStatus is
         "Witnessed" or
@@ -87,6 +92,7 @@ public sealed class NcrItem
         LastSyncedUtc = LastSyncedUtc,
         LastModifiedUtc = LastModifiedUtc,
         IsDirty = IsDirty,
-        IsNew = IsNew
+        IsNew = IsNew,
+        IsStarred = IsStarred
     };
 }
