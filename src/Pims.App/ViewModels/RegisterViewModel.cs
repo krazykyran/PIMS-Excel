@@ -92,6 +92,7 @@ public sealed partial class RegisterViewModel : ObservableObject
     [ObservableProperty] private bool _onlyDirtyFilter;
     [ObservableProperty] private bool _onlyStarredFilter;
     [ObservableProperty] private bool _selectedIsStarred;
+    [ObservableProperty] private bool _hasStarredItems;
     [ObservableProperty] private string _resultSummary = "0 items";
     [ObservableProperty] private bool _isInspectorOpen = true;
 
@@ -337,6 +338,7 @@ public sealed partial class RegisterViewModel : ObservableObject
         var openCount = sorted.Count(x => x.IsOpen);
         ResultSummary = $"{sorted.Count} items ({openCount} open)";
 
+        await RefreshHasStarredItemsAsync();
         RestoreSelection(preferredItemNo);
         PersistSessionState();
         RaiseEnsureSelectedItemVisible();
@@ -908,6 +910,7 @@ public sealed partial class RegisterViewModel : ObservableObject
             }
         }
 
+        await RefreshHasStarredItemsAsync();
         PersistSessionState();
     }
 
@@ -920,6 +923,35 @@ public sealed partial class RegisterViewModel : ObservableObject
         }
 
         await ToggleStarAsync(SelectedItem);
+    }
+
+    [RelayCommand]
+    public async Task ClearAllStarsAsync()
+    {
+        await _cache.ClearAllStarsAsync();
+
+        foreach (var item in Items)
+        {
+            item.IsStarred = false;
+        }
+
+        SelectedIsStarred = false;
+        HasStarredItems = false;
+
+        if (OnlyStarredFilter)
+        {
+            Items.Clear();
+            SelectedItem = null;
+            ResultSummary = "0 items (0 open)";
+        }
+
+        PersistSessionState();
+    }
+
+    private async Task RefreshHasStarredItemsAsync()
+    {
+        var starred = await _cache.GetStarredItemNosAsync();
+        HasStarredItems = starred.Count > 0;
     }
 
     private NcrFilterCriteria BuildCurrentFilterCriteria() => new()

@@ -57,6 +57,12 @@
                     <Button Content="High Open" Style="{StaticResource CompactButtonStyle}" Click="QuickPreset_Click" Tag="High" />
                     <Button Content="Unsynced" Style="{StaticResource CompactButtonStyle}" Click="QuickPreset_Click" Tag="Dirty" />
                     <Button Content="Starred" Style="{StaticResource CompactButtonStyle}" Click="QuickPreset_Click" Tag="Starred" />
+                    <Button
+                        Content="Clear stars"
+                        Style="{StaticResource CompactButtonStyle}"
+                        Command="{x:Bind ViewModel.ClearAllStarsCommand}"
+                        IsEnabled="{x:Bind ViewModel.HasStarredItems, Mode=OneWay}"
+                        ToolTipService.ToolTip="Remove star from all starred items" />
                     <TextBlock
                         Text="{x:Bind ViewModel.ResultSummary, Mode=OneWay}"
                         VerticalAlignment="Center"

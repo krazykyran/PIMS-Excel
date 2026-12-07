@@ -148,6 +148,44 @@ public sealed class SqliteAndSyncTests : IDisposable
     }
 
     [Fact]
+    public async Task ClearAllStars_RemovesEveryStarredItem()
+    {
+        await _repo.InitializeAsync();
+
+        await _repo.SaveItemLocallyAsync(new NcrItem
+        {
+            ItemNo = "SFAT-NCR-301",
+            Category = "PLC / SCADA",
+            Type = "NC",
+            Priority = "High",
+            WitnessedStatus = "Not Ready"
+        }, markDirty: false);
+
+        await _repo.SaveItemLocallyAsync(new NcrItem
+        {
+            ItemNo = "SFAT-NCR-302",
+            Category = "PLC / SCADA",
+            Type = "CR",
+            Priority = "Medium",
+            WitnessedStatus = "Not Ready"
+        }, markDirty: false);
+
+        await _repo.SetStarredAsync("SFAT-NCR-301", starred: true);
+        await _repo.SetStarredAsync("SFAT-NCR-302", starred: true);
+
+        var before = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { OnlyStarred = true });
+        Assert.Equal(2, before.Count);
+
+        await _repo.ClearAllStarsAsync();
+
+        var after = await _repo.SearchAndFilterAsync(new NcrFilterCriteria { OnlyStarred = true });
+        Assert.Empty(after);
+
+        var starredNos = await _repo.GetStarredItemNosAsync();
+        Assert.Empty(starredNos);
+    }
+
+    [Fact]
     public async Task SyncService_DetectsAndResolvesConflicts_AndMigratesToTarget()
     {
         await _repo.InitializeAsync();
