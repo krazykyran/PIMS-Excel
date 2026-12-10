@@ -27,6 +27,7 @@ Implement **(2) Stars first**, then **(1) Item No list search**. Version bump to
 | Match Item No by trailing number **or** full Item No text | Prefix required in the typed list |
 | Local star table keyed by `ItemNo` + Starred quick filter | Syncing stars to Excel / SharePoint / SQL |
 | Quick preset / clear for starred | Per-user cloud sync of stars |
+| Clear stars button next to the Starred preset | Placing Clear stars with New NCR / Export |
 | Version **1.0.8** | Dashboard drill-down into starred / item-list |
 
 ---
@@ -117,7 +118,7 @@ Repository APIs (names indicative):
 - `GetStarredItemNosAsync`
 - `IsStarredAsync` / bulk load into a `HashSet`
 - `SetStarredAsync(itemNo, starred)`
-- Optional: `ClearAllStarsAsync`
+- `ClearAllStarsAsync` (wired later by the Clear stars button)
 
 ### Model / UI binding
 
@@ -130,7 +131,7 @@ Repository APIs (names indicative):
 
 - Add `OnlyStarred` to `NcrFilterCriteria` (like `OnlyDirty`)
 - Quick preset button **Starred** beside Open / Unsynced
-- Optional: Clear all stars action (menu or long-press — keep minimal for v1)
+- Clear all stars action — follow-up **Clear stars** button (see §8)
 
 ### Sync / cache refresh rules
 
@@ -154,8 +155,8 @@ Repository APIs (names indicative):
 | `NcrFilterCriteria` | `ItemNoList` / query + `OnlyStarred`; update `HasAnyFilter` |
 | `SqliteCacheRepository` | Item No list matching; starred join/filter; star CRUD |
 | `NcrCacheDbContext` | `StarredNcrItems` table |
-| `RegisterPage.xaml` (+ code-behind) | Item No list box; star column; Starred preset |
-| `RegisterViewModel` | List query property; star commands; criteria/session/clear |
+| `RegisterPage.xaml` (+ code-behind) | Item No list box; star column; Starred preset; Clear stars button |
+| `RegisterViewModel` | List query property; star commands; criteria/session/clear; `HasStarredItems` + `ClearAllStarsCommand` |
 | `AppStateService` / `RegisterViewSessionState` | Persist list query + OnlyStarred |
 | `ItemNumberGenerator` or small helper | Shared trailing-digit parse for list match |
 | `Pims.App.csproj` | Version **1.0.8** |
@@ -177,6 +178,7 @@ Repository APIs (names indicative):
 
 - Register: comma-separated Item No list filter (numbers only; prefix optional).
 - Register: local stars per Item No with a Starred quick filter (does not sync).
+- Register: **Clear stars** next to the Starred preset, enabled only when any items are starred.
 
 ---
 
@@ -190,4 +192,59 @@ Repository APIs (names indicative):
 - [x] Register Item No list UI + debounce + clear/session
 - [x] Unit tests for list matching + stars
 - [x] Version `1.0.8`
+- [x] Clear stars button next to Starred + `ClearAllStarsAsync` repository test
 - [ ] Smoke-test star → filter Starred, then list paste
+
+---
+
+## 8. Follow-up — Clear all stars button
+
+Add a compact **Clear stars** button next to the Starred quick preset on the Register toolbar, wired to the existing `ClearAllStarsAsync` cache API, with a ViewModel command and a small repository test.
+
+### Placement
+
+Add a compact **Clear stars** button immediately after the **Starred** preset in [`RegisterPage.xaml`](src/Pims.App/Views/RegisterPage.xaml) Col 2, before the result summary. Keep Col 3 (`New NCR` / Export) unchanged.
+
+Use `CompactButtonStyle` (same family as presets), tooltip `"Remove star from all starred items"`, and enable only when stars exist.
+
+### Implementation
+
+1. **ViewModel** — [`RegisterViewModel.cs`](src/Pims.App/ViewModels/RegisterViewModel.cs)
+   - Add `[ObservableProperty] private bool _hasStarredItems`.
+   - Add `ClearAllStarsCommand` that:
+     - calls `_cache.ClearAllStarsAsync()`
+     - clears `IsStarred` on all loaded `Items` and sets `SelectedIsStarred = false`
+     - if `OnlyStarredFilter` is on, empties `Items`, clears selection, and updates `ResultSummary`
+     - sets `HasStarredItems = false` and persists session state
+   - Refresh `HasStarredItems` after `ApplyFiltersAsync` and after `ToggleStarAsync` via `_cache.GetStarredItemNosAsync()` (accurate even when starred rows are outside the current filter).
+
+2. **UI** — [`RegisterPage.xaml`](src/Pims.App/Views/RegisterPage.xaml)
+   - After the Starred preset button:
+
+```xml
+<Button
+    Content="Clear stars"
+    Style="{StaticResource CompactButtonStyle}"
+    Command="{x:Bind ViewModel.ClearAllStarsCommand}"
+    IsEnabled="{x:Bind ViewModel.HasStarredItems, Mode=OneWay}"
+    ToolTipService.ToolTip="Remove star from all starred items" />
+```
+
+3. **Test** — [`SqliteAndSyncTests.cs`](tests/Pims.Tests/SqliteAndSyncTests.cs)
+   - Add a focused fact: star two items → `ClearAllStarsAsync` → `OnlyStarred` search is empty and `GetStarredItemNosAsync` is empty.
+
+No new data-layer API — [`ILocalCacheRepository.ClearAllStarsAsync`](src/Pims.Core/Interfaces/ILocalCacheRepository.cs) / [`SqliteCacheRepository`](src/Pims.Data/Cache/SqliteCacheRepository.cs) already exist.
+
+```mermaid
+flowchart LR
+  ClearBtn[Clear stars button] --> VM[ClearAllStarsCommand]
+  VM --> Repo[ClearAllStarsAsync]
+  Repo --> Table[StarredNcrItems]
+  VM --> UI[Clear IsStarred / empty Starred view]
+```
+
+### Follow-up checklist
+
+- [x] `HasStarredItems` + `ClearAllStarsCommand` and refresh hooks in `RegisterViewModel`
+- [x] Clear stars button after Starred preset in `RegisterPage.xaml`
+- [x] `SqliteCacheRepository` test for `ClearAllStarsAsync`
